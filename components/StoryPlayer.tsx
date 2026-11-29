@@ -1,0 +1,441 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Ghost, RefreshCw, SearchX } from "lucide-react";
+import type { WrappedData } from "@/types/wrapped";
+import { LOADING_MESSAGES, defaultYear } from "@/lib/site";
+import { readWrappedCache, writeWrappedCache } from "@/lib/storage";
+
+import Scene01Hook from "@/components/scenes/Scene01Hook";
+import Scene02BigNumber from "@/components/scenes/Scene02BigNumber";
+import Scene03Timelapse from "@/components/scenes/Scene03Timelapse";
+import Scene04Streak from "@/components/scenes/Scene04Streak";
+import Scene05Peak from "@/components/scenes/Scene05Peak";
+import Scene06Rankings from "@/components/scenes/Scene06Rankings";
+import Scene07LanguageDNA from "@/components/scenes/Scene07LanguageDNA";
+import Scene08Personality from "@/components/scenes/Scene08Personality";
+import Scene09Card from "@/components/scenes/Scene09Card";
+import Scene10CTA from "@/components/scenes/Scene10CTA";
+import SceneZero from "@/components/scenes/SceneZero";
+
+type SceneDef = {
+  id: string;
+  duration: number; // ms; Infinity = never auto-advances
+  render: (data: WrappedData) => React.ReactNode;
+};
+
+/** The 10-scene storyboard. Timelapse gets extra runway. */
+function fullStory(data: WrappedData): SceneDef[] {
+  return [
+    { id: "hook", duration: 7000, render: (d) => <Scene01Hook data={d} /> },
+    { id: "big-number", duration: 9000, render: (d) => <Scene02BigNumber data={d} /> },
+    { id: "timelapse", duration: 13000, render: (d) => <Scene03Timelapse data={d} /> },
+    { id: "streak", duration: 9000, render: (d) => <Scene04Streak data={d} /> },
+    { id: "peak", duration: 9000, render: (d) => <Scene05Peak data={d} /> },
+    { id: "rankings", duration: 10000, render: (d) => <Scene06Rankings data={d} /> },
+    { id: "dna", duration: 10000, render: (d) => <Scene07LanguageDNA data={d} /> },
+    { id: "personality", duration: 10000, render: (d) => <Scene08Personality data={d} /> },
+    { id: "card", duration: 11000, render: (d) => <Scene09Card data={d} /> },
+    { id: "cta", duration: Infinity, render: (d) => <Scene10CTA data={d} /> },
+  ];
+}
+
+/** Brand-new-account variant: hook → "Chapter 1 awaits" → CTA */
+function zeroStory(data: WrappedData): SceneDef[] {
+  return [
+    { id: "hook", duration: 7000, render: (d) => <Scene01Hook data={d} /> },
+    { id: "zero", duration: 9000, render: (d) => <SceneZero data={d} /> },
+    { id: "cta", duration: Infinity, render: (d) => <Scene10CTA data={d} /> },
+  ];
+}
+
+interface ErrorState {
+  kind: string;
+  message: string;
+  suggestions?: string[];
+}
+
+export default function StoryPlayer({ username }: { username: string }) {
+  const year = defaultYear();
+  const [data, setData] = useState<WrappedData | null>(null);
+  const [error, setError] = useState<ErrorState | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    // sessionStorage first
+    const cached = readWrappedCache(username, year);
+    if (cached) {
+      setData(cached);
+      setLoading(false);
+      return;
+    }
+
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/wrapped/${encodeURIComponent(username)}?year=${year}`
+        );
+        const body = await res.json();
+        if (cancelled) return;
+        if (res.ok) {
+          setData(body as WrappedData);
+          writeWrappedCache(username, year, body as WrappedData);
+        } else {
+          setError({
+            kind: body?.error ?? "unknown",
+            message: body?.message ?? "Something went sideways. Try again.",
+            suggestions: body?.suggestions ?? [],
+          });
+        }
+      } catch {
+        if (!cancelled) {
+          setError({
+            kind: "network",
+            message: "Network hiccup. Check your connection and try again.",
+          });
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [username, year, reloadKey]);
+
+  if (loading) return <StorySkeleton username={username} />;
+  if (error) {
+    return (
+      <StoryError
+        username={username}
+        error={error}
+        onRetry={() => setReloadKey((k) => k + 1)}
+      />
+    );
+  }
+  if (!data) return null;
+
+  return <StoryStage data={data} scenes={data.totalContributions === 0 ? zeroStory(data) : fullStory(data)} />;
+}
+
+/* ------------------------------------------------------------------ */
+/* Skeleton: rotating fun copy while the API warms up                  */
+/* ------------------------------------------------------------------ */
+
+function StorySkeleton({ username }: { username: string }) {
+  const [idx, setIdx] = useState(0);
+  useEffect(() => {
+    const t = setInterval(
+      () => setIdx((i) => (i + 1) % LOADING_MESSAGES.length),
+      700
+    );
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <main className="flex h-dvh flex-col items-center justify-center gap-6 bg-ink px-6">
+      <div className="grid w-full max-w-[240px] grid-flow-col grid-rows-7 gap-[3px] opacity-40">
+        {Array.from({ length: 35 }).map((_, i) => (
+          <motion.span
+            key={i}
+            className="aspect-square rounded-[2px] bg-violet"
+            animate={{ opacity: [0.15, 0.8, 0.3] }}
+            transition={{ duration: 1.2, repeat: Infinity, delay: (i % 14) * 0.08 }}
+          />
+        ))}
+      </div>
+      <p className="font-mono text-sm text-muted" aria-live="polite">
+        {LOADING_MESSAGES[idx]}
+      </p>
+      <p className="font-mono text-xs text-dim">@{username}</p>
+    </main>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Friendly error states — never a raw stack trace           */
+/* ------------------------------------------------------------------ */
+
+function StoryError({
+  username,
+  error,
+  onRetry,
+}: {
+  username: string;
+  error: ErrorState;
+  onRetry: () => void;
+}) {
+  const isNotFound = error.kind === "not_found" || error.kind === "invalid_username";
+  return (
+    <main className="flex h-dvh flex-col items-center justify-center gap-5 bg-ink px-6">
+      <div className="rounded-2xl border border-edge bg-panel p-6 text-center max-w-sm w-full">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-edge bg-panel2">
+          {isNotFound ? (
+            <SearchX className="h-6 w-6 text-muted" aria-hidden />
+          ) : (
+            <Ghost className="h-6 w-6 text-muted" aria-hidden />
+          )}
+        </div>
+        <h1 className="font-display text-xl font-semibold">
+          {isNotFound ? "We looked everywhere." : "Something went sideways."}
+        </h1>
+        <p className="mt-2 text-sm text-muted">{error.message}</p>
+
+        {error.suggestions && error.suggestions.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <span className="font-mono text-xs text-dim">did you mean…</span>
+            {error.suggestions.map((s) => (
+              <Link
+                key={s}
+                href={`/wrapped/${s}`}
+                className="rounded-full border border-edge bg-panel2 px-3 py-1 font-mono text-xs text-muted transition hover:border-violet hover:text-fg"
+              >
+                @{s}
+              </Link>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-5 flex items-center justify-center gap-2">
+          <button
+            onClick={onRetry}
+            className="inline-flex items-center gap-2 rounded-lg bg-violet px-4 py-2 font-display text-sm font-semibold text-ink transition hover:brightness-110"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden />
+            Try again
+          </button>
+          <Link
+            href="/"
+            className="rounded-lg border border-edge px-4 py-2 font-display text-sm text-muted transition hover:text-fg"
+          >
+            Home
+          </Link>
+        </div>
+
+        {error.kind === "token_missing" && (
+          <p className="mt-4 font-mono text-xs text-dim">
+            (no GITHUB_TOKEN configured — meanwhile,{" "}
+            <Link href="/wrapped/demo" className="text-violet hover:underline">
+              /wrapped/demo
+            </Link>{" "}
+            works)
+          </p>
+        )}
+      </div>
+      <p className="font-mono text-xs text-dim">@{username}</p>
+    </main>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* The stage: progress bars, gestures, keys, auto-advance              */
+/* ------------------------------------------------------------------ */
+
+const TRANSITION = { type: "spring", stiffness: 300, damping: 32, mass: 0.9 } as const;
+
+function StoryStage({ data, scenes }: { data: WrappedData; scenes: SceneDef[] }) {
+  const reduced = useReducedMotion();
+  const [index, setIndex] = useState(0);
+  const [manual, setManual] = useState(false); // first interaction pauses auto-advance
+  const segRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const suppressClick = useRef(false);
+
+  const last = index >= scenes.length - 1;
+
+  const go = useCallback(
+    (dir: 1 | -1) => {
+      setIndex((i) => Math.min(scenes.length - 1, Math.max(0, i + dir)));
+    },
+    [scenes.length]
+  );
+  const next = useCallback(() => go(1), [go]);
+  const prev = useCallback(() => go(-1), [go]);
+
+  // ---- progress bars: imperative fills, zero re-renders at 60fps ----
+  useEffect(() => {
+    segRefs.current.forEach((el, i) => {
+      if (!el) return;
+      el.style.transform = `scaleX(${i < index ? 1 : 0})`;
+    });
+  }, [index, scenes.length]);
+
+  useEffect(() => {
+    const duration = scenes[index].duration;
+    if (manual || reduced || !Number.isFinite(duration)) return;
+
+    let raf = 0;
+    const start = performance.now();
+    const fill = segRefs.current[index];
+    const tick = (now: number) => {
+      // clamp to [0, 1] — rAF timestamps can lag `start` in headless
+      // browsers or backgrounded tabs
+      const p = Math.min(1, Math.max(0, (now - start) / duration));
+      if (fill) fill.style.transform = `scaleX(${p})`;
+      if (p >= 1) next();
+      else raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [index, manual, reduced, scenes, next]);
+
+  // ---- input: keyboard ----
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (["ArrowRight", "ArrowDown", " ", "PageDown"].includes(e.key)) {
+        e.preventDefault();
+        setManual(true);
+        next();
+      } else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) {
+        e.preventDefault();
+        setManual(true);
+        prev();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [next, prev]);
+
+  const scene = scenes[index];
+
+  const stageGlow = useMemo(() => {
+    const accents = ["#a371f7", "#3fb950", "#f0883e", "#58a6ff", "#f778ba"];
+    const accent =
+      scene.id === "personality" || scene.id === "zero"
+        ? data.personality.accent
+        : accents[index % accents.length];
+    return `radial-gradient(80% 55% at 50% 0%, ${accent}26, transparent 70%)`;
+  }, [scene.id, index, data.personality.accent]);
+
+  return (
+    <main
+      className="fixed inset-0 flex h-dvh w-full touch-none flex-col overflow-hidden bg-ink"
+      tabIndex={-1}
+    >
+      {/* per-scene accent glow */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 transition-opacity duration-700"
+        style={{ background: stageGlow }}
+      />
+
+      {/* Instagram-style progress bars */}
+      <div className="relative z-20 flex gap-1 px-3 pt-3">
+        {scenes.map((s, i) => (
+          <div
+            key={s.id}
+            className="h-[3px] flex-1 overflow-hidden rounded-full bg-panel2"
+            role="progressbar"
+            aria-label={`Scene ${i + 1} of ${scenes.length}`}
+          >
+            <div
+              ref={(el) => {
+                segRefs.current[i] = el;
+              }}
+              className="h-full w-full origin-left bg-fg/80"
+              style={{ transform: "scaleX(0)" }}
+            />
+          </div>
+        ))}
+      </div>
+
+      {/* username chip */}
+      <div className="relative z-20 flex items-center justify-between px-4 pt-3">
+        <span className="font-mono text-xs text-dim">@{data.username}</span>
+        <span className="rounded-full border border-edge bg-panel/60 px-2 py-0.5 font-mono text-[10px] text-dim">
+          {data.year}
+          {data.source === "demo" ? " · demo data" : ""}
+        </span>
+      </div>
+
+      {/* the scene + tap zones */}
+      <div className="relative z-10 flex-1">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={scene.id}
+            className="absolute inset-0 flex items-center justify-center"
+            initial={{ opacity: 0, y: reduced ? 0 : 48, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: reduced ? 0 : -48, scale: 0.985 }}
+            transition={reduced ? { duration: 0.15 } : TRANSITION}
+          >
+            {scene.render(data)}
+          </motion.div>
+        </AnimatePresence>
+
+        {/* tap zones: left 30% = back, rest = forward */}
+        <button
+          type="button"
+          aria-label="Previous scene"
+          className="absolute inset-y-0 left-0 w-[30%] cursor-default focus:outline-none"
+          onClick={() => {
+            setManual(true);
+            prev();
+          }}
+        />
+        <button
+          type="button"
+          aria-label="Next scene"
+          className="absolute inset-y-0 right-0 w-[70%] cursor-default focus:outline-none"
+          onClick={() => {
+            if (suppressClick.current) {
+              suppressClick.current = false;
+              return;
+            }
+            setManual(true);
+            if (!last) next();
+          }}
+        />
+      </div>
+
+      {/* swipe surface */}
+      <div
+        className="absolute inset-0 z-0"
+        onTouchStart={(e) => {
+          touch.current = {
+            x: e.touches[0].clientX,
+            y: e.touches[0].clientY,
+          };
+        }}
+        onTouchEnd={(e) => {
+          if (!touch.current) return;
+          const dx = e.changedTouches[0].clientX - touch.current.x;
+          const dy = e.changedTouches[0].clientY - touch.current.y;
+          touch.current = null;
+          if (Math.abs(dx) > 48 || Math.abs(dy) > 48) {
+            suppressClick.current = true;
+            setManual(true);
+            if (Math.abs(dx) > Math.abs(dy)) next();
+            else if (dy < 0) next();
+            else prev();
+          }
+        }}
+      />
+
+      {/* hint — only on the first scene */}
+      {index === 0 && (
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 0.4, 1] }}
+          transition={{ duration: 2.4, repeat: Infinity }}
+          className="pointer-events-none absolute bottom-5 left-0 right-0 z-20 text-center font-mono text-[11px] text-dim"
+        >
+          tap, swipe or arrow keys to move · it auto-plays
+        </motion.p>
+      )}
+    </main>
+  );
+}

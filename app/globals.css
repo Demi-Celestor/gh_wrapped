@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  overscroll-behavior-y: none; /* story taps shouldn't bounce the page */
+}
+
+::selection {
+  background: #a371f7;
+  color: #0d1117;
+}
+
+:focus-visible {
+  outline: 2px solid #a371f7;
+  outline-offset: 2px;
+}
+
+/* Hide scrollbars where we deliberately overflow (OG-safe, mobile-first) */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ── TierCard effects ────────────────────────────────────────── */
+
+/* Rainbow holo sweep across the card face */
+@keyframes ghw-holo {
+  0% {
+    background-position: 0% 0%;
+  }
+  100% {
+    background-position: 200% 200%;
+  }
+}
+
+/* Sparkle twinkle — opacity + scale pulse */
+@keyframes ghw-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.15);
+  }
+}
+
+/* Slow float for cards displayed idle (mobile) */
+@keyframes ghw-float {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-0.5deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(0.5deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ghw-animated] {
+    animation: none !important;
+  }
+}

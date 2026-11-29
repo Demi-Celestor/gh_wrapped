@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GHWrapped — Premium Tier Card Collection</title>
+<meta name="author" content="Estiak Ahmed">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/dist/html-to-image.min.js"></script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: #0d1117; color: #e6edf3;
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    min-height: 100vh; overflow-x: hidden;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .slam { font-family: 'Archivo Black', 'Space Grotesk', sans-serif; }
+
+  .ambient {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(60% 50% at 50% 0%, rgba(163,113,247,.14), transparent 70%),
+      radial-gradient(40% 30% at 85% 90%, rgba(63,185,80,.08), transparent 70%);
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 48px 20px 60px; }
+
+  /* ── header ── */
+  .hero { text-align: center; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid #30363d; background: #161b22;
+    padding: 4px 12px; border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8b949e;
+  }
+  h1 { font-size: clamp(2.2rem, 7vw, 3.6rem); font-weight: 700; line-height: 1.05; letter-spacing: -.02em; margin-top: 18px; }
+  h1 .violet { color: #a371f7; }
+  .sub {
+    color: #8b949e; margin: 14px auto 0; max-width: 460px;
+    font-size: 15px; line-height: 1.6; text-align: center; /* ← centered */
+  }
+  .sub b { color: #e6edf3; font-weight: 600; }
+
+  /* ── tier ladder mini strip ── */
+  .ladder { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 36px; }
+  .rung {
+    border: 1px solid #30363d; border-radius: 12px; background: rgba(22,27,34,.7);
+    padding: 10px 4px; text-align: center; text-decoration: none; cursor: pointer;
+    transition: transform .2s, border-color .2s;
+  }
+  .rung:hover { transform: translateY(-4px); border-color: rgba(255,255,255,.25); }
+  .rung .t-name { font-size: clamp(10px, 1.4vw, 12px); text-transform: uppercase; letter-spacing: .02em; }
+  .rung .t-min { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #6e7681; margin-top: 5px; }
+  .rung .t-rarity {
+    display: inline-block; margin-top: 5px; padding: 1px 7px; border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace; font-size: 8px; text-transform: uppercase; letter-spacing: .06em;
+  }
+
+  /* ── section titles ── */
+  .section-title {
+    margin: 64px 0 6px; display: flex; align-items: center; gap: 10px; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .25em; text-transform: uppercase; color: #6e7681;
+  }
+  .section-sub { text-align: center; color: #6e7681; font-size: 12px; margin-bottom: 28px; }
+
+  /* ══════════ THE PREMIUM CARD ══════════ */
+  .card-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 30px; justify-items: center; max-width: 1000px; margin: 0 auto;
+  }
+  .card-slot { display: flex; flex-direction: column; align-items: center; }
+
+  .tier-card {
+    position: relative; width: min(300px, 100%); aspect-ratio: 3/4;
+    overflow: visible; cursor: pointer;
+    transform-style: preserve-3d; transition: transform .25s ease-out;
+    will-change: transform;
+  }
+  .foil {
+    position: absolute; inset: -1.5%; border-radius: 26px; z-index: 0;
+    filter: saturate(1.35);
+    transform: translateZ(-2px);
+  }
+  .face {
+    position: absolute; inset: 0; border-radius: 22px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,.25);
+    container-type: inline-size;
+  }
+  .texture {
+    position: absolute; inset: 0; opacity: .05; pointer-events: none; z-index: 1;
+    background-image: repeating-linear-gradient(45deg, #fff 0 1px, transparent 1px 4px);
+  }
+  .holo {
+    position: absolute; inset: 0; z-index: 1; opacity: .7; mix-blend-mode: overlay; pointer-events: none;
+    background-size: 260% 260%;
+    animation: holo 5.5s linear infinite;
+  }
+  .gloss {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.14) 0%, transparent 28%, transparent 78%, rgba(255,255,255,.06) 100%);
+  }
+  .glare { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  .emblem {
+    position: absolute; z-index: 1; font-family: 'Archivo Black', sans-serif;
+    text-align: center; width: 100%; top: 10%; right: -12px; opacity: .13;
+    transform: rotate(90deg); letter-spacing: .08em; pointer-events: none; user-select: none;
+    font-size: clamp(60px, 34cqw, 200px);
+  }
+  .sparkle { position: absolute; border-radius: 50%; background: #fff; opacity: .75; z-index: 2; animation: twinkle 2.2s ease-in-out infinite; }
+
+  .inner-frame { position: absolute; inset: 3.2%; border-radius: 14px; z-index: 3; pointer-events: none; }
+  .tick { position: absolute; width: 3.2cqw; height: 3.2cqw; }
+
+  .content { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 6.5%; z-index: 5; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; }
+  .brand { font-family: 'JetBrains Mono', monospace; font-size: clamp(8px, 2.6cqw, 13px); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: rgba(255,255,255,.8); }
+  .rarity-chip {
+    border-radius: 999px; padding: 1.6% 6%; font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(7px, 2.4cqw, 12px); font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+    box-shadow: 0 0 12px rgba(0,0,0,.3);
+  }
+  .who { display: flex; align-items: center; gap: 4%; margin-top: 4.5%; }
+  .avatar-ring { padding: 2px; border-radius: 50%; flex-shrink: 0; }
+  .who img { width: clamp(34px, 11cqw, 52px); height: clamp(34px, 11cqw, 52px); border-radius: 50%; border: 2px solid rgba(255,255,255,.2); object-fit: cover; display: block; }
+  .who .n { font-weight: 700; font-size: clamp(13px, 4.4cqw, 22px); line-height: 1.15; color: #fff; }
+  .who .u { font-family: 'JetBrains Mono', monospace; font-size: clamp(9px, 3cqw, 14px); color: rgba(255,255,255,.6); }
+
+  .t-strip { margin-top: 4%; margin-left: -2%; margin-right: -2%; border-radius: 6px; padding: .5% 2%; overflow: hidden; }
+  .t-slam {
+    font-family: 'Archivo Black', sans-serif; text-transform: uppercase; line-height: .95; letter-spacing: -.01em;
+    font-size: clamp(22px, 9.5cqw, 54px);
+  }
+  .t-tag { margin-top: 2%; font-family: 'JetBrains Mono', monospace; font-size: clamp(8px, 2.8cqw, 13px); color: rgba(255,255,255,.55); }
+
+  .stat-block { margin-top: auto; }
+  .big { font-weight: 700; font-size: clamp(26px, 11cqw, 58px); line-height: 1; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.5); }
+  .big-l { font-family: 'JetBrains Mono', monospace; font-size: clamp(7px, 2.6cqw, 12px); text-transform: uppercase; letter-spacing: .2em; color: rgba(255,255,255,.6); }
+  .chips { display: flex; flex-wrap: wrap; gap: 2.5%; margin-top: 4%; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid rgba(255,255,255,.15); background: rgba(0,0,0,.25);
+    border-radius: 999px; padding: 1.8% 3.5%;
+    font-family: 'JetBrains Mono', monospace; font-size: clamp(7px, 2.5cqw, 12px); color: rgba(255,255,255,.75);
+  }
+  .chip .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .card-foot { margin-top: 5%; border-top: 1px solid rgba(255,255,255,.15); padding-top: 3.5%; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+  .foot-l .lbl { font-family: 'JetBrains Mono', monospace; font-size: clamp(7px, 2.2cqw, 10px); text-transform: uppercase; letter-spacing: .12em; color: rgba(255,255,255,.4); }
+  .foot-l .p { font-weight: 600; font-size: clamp(10px, 3.4cqw, 16px); }
+  .foot-l .serial { margin-top: .8%; font-family: 'JetBrains Mono', monospace; font-size: clamp(6px, 2cqw, 9px); letter-spacing: .06em; color: rgba(255,255,255,.35); }
+  .foot-r { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: clamp(7px, 2.2cqw, 10px); line-height: 1.6; color: rgba(255,255,255,.4); white-space: nowrap; }
+
+  .tier-label { text-align: center; margin-top: 16px; color: #6e7681; font-size: 12px; }
+  .tier-label b { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+
+  /* ── download bar ── */
+  .dl-bar { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; justify-content: center; }
+  .dl-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 38px; padding: 0 14px; border-radius: 10px; cursor: pointer;
+    border: 1px solid #30363d; background: #161b22; color: #e6edf3;
+    font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 600;
+    transition: border-color .15s, transform .1s;
+  }
+  .dl-btn:hover { border-color: #a371f7; }
+  .dl-btn:active { transform: scale(.97); }
+  .dl-btn svg { width: 14px; height: 14px; }
+
+  /* ── footer ── */
+  footer {
+    margin-top: 80px; padding: 32px 20px 8px; border-top: 1px solid #21262d;
+    display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+  }
+  .f-name { font-size: 17px; font-weight: 700; }
+  .f-name .accent { color: #a371f7; }
+  .f-links { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .f-links a { color: #8b949e; text-decoration: none; transition: color .15s; }
+  .f-links a:hover { color: #a371f7; }
+  .f-note { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #6e7681; }
+  .f-note a { color: #8b949e; text-decoration: none; }
+  .f-note a:hover { color: #a371f7; }
+
+  @keyframes holo { 0% { background-position: 0% 0%; } 100% { background-position: 200% 200%; } }
+  @keyframes twinkle { 0%,100% { opacity: .15; transform: scale(.6);} 50% { opacity: .9; transform: scale(1.15);} }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .holo, .sparkle { animation: none; } }
+  @media (max-width: 640px) { .ladder { grid-template-columns: repeat(3, 1fr); } }
+
+  .render-bed { position: fixed; left: -99999px; top: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="ambient"></div>
+<div class="wrap">
+
+  <!-- ══════════ hero ══════════ -->
+  <div class="hero">
+    <div class="badge">GHWrapped · 2026 edition</div>
+    <h1>Your GitHub year,<br><span class="violet">unwrapped.</span></h1>
+    <p class="sub">Type a username. Get the story — every streak, every language, every contribution. Then <b>flex your tier card</b>.</p>
+    <p class="mono" style="color:#6e7681;font-size:11px;margin-top:10px">hover to tilt · click a download button to save any card in 3 formats</p>
+  </div>
+
+  <!-- ══════════ tier ladder ══════════ -->
+  <div class="section-title">✦ six ranks. one is yours.</div>
+  <div class="ladder" id="ladder"></div>
+
+  <!-- ══════════ the collection ══════════ -->
+  <div class="section-title">✦ the collection</div>
+  <p class="section-sub mono">every tier gets its own premium holo card — pick a format and download</p>
+  <div class="card-grid" id="cards"></div>
+
+  <footer>
+    <div class="f-name">built by <span class="accent">Estiak Ahmed</span></div>
+    <div class="f-links">
+      <a href="https://github.com/Demi-Celestor" target="_blank" rel="noopener">★ GitHub — @Demi-Celestor</a>
+      <a href="https://github.com/Demi-Celestor" target="_blank" rel="noopener">ghwrapped.app</a>
+    </div>
+    <div class="f-note">GHWrapped · full app: Next.js 15 + GitHub GraphQL · <a href="https://github.com/Demi-Celestor" target="_blank" rel="noopener">view the source →</a></div>
+  </footer>
+</div>
+
+<div class="render-bed" id="renderBed" aria-hidden="true"></div>
+
+<script>
+const TIERS = [
+  { id:'tutorial', name:'Tutorial', tagline:'Every legend starts here.', rarity:'Common', min:0, max:99,
+    gradient:['#1f2937','#0d1117'], holo:['#6e7681','#8b949e','#58a6ff'], accent:'#8b949e', glow:'#c9d1d9', emblem:'LVL 1', vibe:'we all spawned here once' },
+  { id:'npc', name:'NPC', tagline:'You exist in the world. Start building.', rarity:'Common', min:100, max:299,
+    gradient:['#2d333b','#161b22'], holo:['#58a6ff','#8b949e','#a371f7'], accent:'#7ee787', glow:'#7ee787', emblem:'NPC', vibe:'the side character era' },
+  { id:'side-quest', name:'Side Quest', tagline:'Off the main path, still gaining XP.', rarity:'Rare', min:300, max:599,
+    gradient:['#0c2d1a','#0d1117'], holo:['#3fb950','#39d353','#58a6ff'], accent:'#3fb950', glow:'#39d353', emblem:'XP', vibe:'quietly dangerous' },
+  { id:'certified-dev', name:'Certified Dev', tagline:'Certified. Possibly overworked.', rarity:'Epic', min:600, max:1499,
+    gradient:['#11224a','#0d1117'], holo:['#58a6ff','#a371f7','#39d353'], accent:'#58a6ff', glow:'#79c0ff', emblem:'CERT', vibe:'objectively him/her' },
+  { id:'main-character', name:'Main Character', tagline:'The story literally revolves around you.', rarity:'Epic', min:1500, max:2999,
+    gradient:['#3b1a5e','#0d1117'], holo:['#a371f7','#f778ba','#58a6ff'], accent:'#a371f7', glow:'#d2a8ff', emblem:'MC', vibe:'the timeline is yours' },
+  { id:'final-boss', name:'Final Boss', tagline:'You ARE the hard part of someone\u2019s year.', rarity:'Legendary', min:3000, max:999999,
+    gradient:['#4a1d0f','#0d1117'], holo:['#f0883e','#e3b341','#ff7b72'], accent:'#f0883e', glow:'#ffa657', emblem:'BOSS', vibe:'0.1% — absolute unit of a year' },
+];
+
+const PERSONA = {
+  'tutorial':      { name:'Fresh Dev',   user:'freshdev',  total:42,   streak:4,   active:29,  lang:null, peak:'7 · Feb 3',  repo:'hello-world',  pers:'The Consistent One' },
+  'npc':           { name:'Nina Vale',   user:'ninavale',  total:210,  streak:11,  active:88,  lang:['HTML',54,'#e34c26'], peak:'12 · Apr 9', repo:'portfolio-v2', pers:'The Founder' },
+  'side-quest':    { name:'Quinn Ora',   user:'quinnora',  total:480,  streak:19,  active:167, lang:['Python',61,'#3572A5'], peak:'18 · Jun 2', repo:'data-scraper', pers:'The Perfectionist' },
+  'certified-dev': { name:'Cee Martin',  user:'ceemartin', total:913,  streak:34,  active:221, lang:['Go',72,'#00ADD8'], peak:'27 · Mar 14', repo:'shipyard-cli', pers:'The Reviewer' },
+  'main-character':{ name:'Demo Dev',    user:'demo',      total:1847, streak:67,  active:217, lang:['TypeScript',61,'#3178c6'], peak:'45 · Mar 14', repo:'wrapped-ui', pers:'The Marathoner' },
+  'final-boss':    { name:'Alex Chen',   user:'alexchen',  total:4312, streak:112, active:301, lang:['Rust',83,'#dea584'], peak:'89 · Oct 8', repo:'kernel-lab', pers:'The Specialist' },
+};
+
+const FORMATS = [
+  { id:'story', label:'Story', hint:'9:16 · IG / FB / WhatsApp', w:1080, h:1920 },
+  { id:'post',  label:'Post',  hint:'1:1 · feed / X',           w:1080, h:1080 },
+  { id:'card',  label:'Card',  hint:'3:4 · trading card',       w:1080, h:1440 },
+];
+
+const fmt = n => n.toLocaleString('en-US');
+const $ = id => document.getElementById(id);
+
+function serial(t) {
+  const p = PERSONA[t.id];
+  const n = (p.user.split('').reduce((a,c)=>a+c.charCodeAt(0),0) * 31 + 2026 * 7 + t.min) % 99999;
+  return '№ ' + String(n).padStart(5,'0');
+}
+
+/* ── premium card markup — shared by on-screen cards and render frames ── */
+function cardHTML(t) {
+  const p = PERSONA[t.id];
+  const sparkles = { Common:5, Rare:8, Epic:11, Legendary:15 }[t.rarity] || 5;
+  let sparkHtml = '';
+  for (let i = 0; i < sparkles; i++) {
+    const a = Math.abs(Math.sin(i * 12.9898 + t.min) * 43758.5453) % 1;
+    const b = Math.abs(Math.sin(i * 78.233 + t.max) * 12543.1234) % 1;
+    sparkHtml += `<span class="sparkle" style="left:${(a*100).toFixed(1)}%;top:${(b*100).toFixed(1)}%;width:${2+(i%3)}px;height:${2+(i%3)}px;animation-delay:${((i*0.47)%3).toFixed(2)}s;animation-duration:${(1.8+((i*0.7)%1.6)).toFixed(2)}s"></span>`;
+  }
+  const ticks = [
+    'left:-1px;top:-1px;border-left:2px solid ' + t.accent + ';border-top:2px solid ' + t.accent,
+    'right:-1px;top:-1px;border-right:2px solid ' + t.accent + ';border-top:2px solid ' + t.accent,
+    'bottom:-1px;left:-1px;border-bottom:2px solid ' + t.accent + ';border-left:2px solid ' + t.accent,
+    'bottom:-1px;right:-1px;border-bottom:2px solid ' + t.accent + ';border-right:2px solid ' + t.accent,
+  ].map(s => `<span class="tick" style="${s}"></span>`).join('');
+  return `
+  <div class="foil" style="background:conic-gradient(from 210deg, ${t.holo[0]}, ${t.holo[1]}, ${t.holo[2]}, ${t.holo[0]})"></div>
+  <div class="face" style="background:linear-gradient(160deg, ${t.gradient[0]}, ${t.gradient[1]} 72%); box-shadow: 0 30px 70px -20px ${t.accent}66, inset 0 1px 0 rgba(255,255,255,.18)">
+    <div class="texture"></div>
+    <div class="holo" style="background-image:linear-gradient(115deg, transparent 30%, ${t.holo[0]}55 45%, ${t.holo[1]}55 50%, ${t.holo[2]}55 55%, transparent 70%)"></div>
+    <div class="gloss"></div>
+    ${sparkHtml}
+    <div class="emblem" style="color:${t.accent}">${t.emblem}</div>
+    <div class="inner-frame" style="border:1px solid ${t.accent}30">${ticks}</div>
+    <div class="content">
+      <div class="card-head">
+        <span class="brand">GHWrapped · 2026</span>
+        <span class="rarity-chip" style="border:1px solid ${t.accent}88;color:${t.glow};background:${t.accent}1a;box-shadow:0 0 12px ${t.accent}44">${t.rarity}</span>
+      </div>
+      <div class="who">
+        <span class="avatar-ring" style="background:conic-gradient(from 180deg, ${t.holo[0]}, ${t.holo[1]}, ${t.holo[2]}, ${t.holo[0]})">
+          <img src="https://avatars.githubusercontent.com/u/9919?v=4&s=96" alt="">
+        </span>
+        <div style="min-width:0">
+          <div class="n">${p.name}</div>
+          <div class="u">@${p.user}</div>
+        </div>
+      </div>
+      <div class="t-strip" style="background:linear-gradient(100deg, ${t.accent}22, transparent 30%, transparent 70%, ${t.accent}22)">
+        <div class="t-slam" style="color:${t.glow};text-shadow:0 0 24px ${t.accent}aa, 0 2px 0 rgba(0,0,0,.35)">${t.name}</div>
+      </div>
+      <div class="t-tag">${t.tagline}</div>
+      <div class="stat-block">
+        <div class="big">${fmt(p.total)}</div>
+        <div class="big-l">contributions</div>
+        <div class="chips">
+          <span class="chip">${p.streak}d streak</span>
+          <span class="chip">${p.active} active</span>
+          ${p.lang ? `<span class="chip"><span class="dot" style="background:${p.lang[2]}"></span>${p.lang[0]} ${p.lang[1]}%</span>` : ''}
+          <span class="chip">peak ${p.peak}</span>
+          <span class="chip">${p.repo}</span>
+        </div>
+        <div class="card-foot">
+          <div class="foot-l">
+            <div class="lbl">certified</div>
+            <div class="p" style="color:${t.glow}">${p.pers}</div>
+            <div class="serial">${serial(t)} · ${t.rarity} print</div>
+          </div>
+          <div class="foot-r">ghwrapped.app<br>by Estiak Ahmed</div>
+        </div>
+      </div>
+    </div>
+    <div class="glare"></div>
+  </div>`;
+}
+
+/* ── ladder ── */
+$('ladder').innerHTML = TIERS.map(t => `
+  <a class="rung" href="#card-${t.id}" style="box-shadow: inset 0 -14px 24px -18px ${t.accent}66">
+    <div class="t-name slam" style="color:${t.glow}">${t.name}</div>
+    <div class="t-min">${fmt(t.min)}+</div>
+    <div class="t-rarity" style="color:${t.accent};background:${t.accent}1a;border:1px solid ${t.accent}55">${t.rarity}</div>
+  </a>`).join('');
+
+/* ── on-screen cards + per-card download bars ── */
+const DL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+
+$('cards').innerHTML = TIERS.map(t => `
+  <div class="card-slot">
+    <div class="tier-card" id="card-${t.id}"
+         onpointermove="tilt(event,this)" onpointerleave="untilt(this)">
+      ${cardHTML(t)}
+    </div>
+    <div class="dl-bar">
+      ${FORMATS.map(f => `<button class="dl-btn" onclick="download('${t.id}','${f.id}',this)" title="${f.hint} · ${f.w}×${f.h}">${DL_SVG} ${f.label}</button>`).join('')}
+    </div>
+    <div class="tier-label mono"><b style="color:${t.glow}">${t.name}</b> · ${t.rarity} · ${fmt(t.min)}+ contributions · “${t.vibe}”</div>
+  </div>`).join('');
+
+/* ── 3D tilt + glare ── */
+function tilt(e, el) {
+  const r = el.getBoundingClientRect();
+  const px = (e.clientX - r.left) / r.width;
+  const py = (e.clientY - r.top) / r.height;
+  el.style.transform = `perspective(1000px) rotateX(${(0.5-py)*18}deg) rotateY(${(px-0.5)*22}deg)`;
+  const g = el.querySelector('.glare');
+  g.style.opacity = 1;
+  g.style.background = `radial-gradient(circle at ${px*100}% ${py*100}%, rgba(255,255,255,.3), transparent 55%)`;
+}
+function untilt(el) {
+  el.style.transform = 'perspective(1000px) rotateX(0) rotateY(0)';
+  el.querySelector('.glare').style.opacity = 0;
+}
+
+/* ── download: build a true-size frame off-screen, capture, save ── */
+async function download(tierId, formatId, btn) {
+  const t = TIERS.find(x => x.id === tierId);
+  const f = FORMATS.find(x => x.id === formatId);
+  const p = PERSONA[tierId];
+  const orig = btn.innerHTML;
+  btn.innerHTML = '<span style="display:inline-block;width:13px;height:13px;border:2px solid #6e7681;border-top-color:#a371f7;border-radius:50%;animation:spin .8s linear infinite"></span>';
+
+  const bed = $('renderBed');
+  const frame = document.createElement('div');
+  frame.style.cssText = `position:relative;overflow:hidden;width:${f.w}px;height:${f.h}px;container-type:inline-size;font-family:'Space Grotesk',system-ui,sans-serif;background:
+      radial-gradient(120% 80% at 50% -10%, ${t.gradient[0]} 0%, transparent 60%),
+      radial-gradient(100% 60% at 50% 110%, ${t.accent}26 0%, transparent 60%),
+      #0d1117;`;
+  frame.innerHTML = `
+    <div style="position:absolute;inset:0;box-sizing:border-box;display:flex;flex-direction:column;padding:5.5cqw">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:2.6cqw;font-weight:700;text-transform:uppercase;letter-spacing:.22em;color:rgba(255,255,255,.75)">GHWrapped · 2026</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:2.2cqw;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:${t.glow};border:2px solid ${t.accent}88;background:${t.accent}1a;border-radius:999px;padding:1cqw 3cqw">${t.rarity}</span>
+      </div>
+      <div style="margin-top:3cqw;display:flex;flex-direction:column">
+        <div style="display:flex;align-items:baseline;gap:2cqw;flex-wrap:wrap">
+          <span style="font-size:6.4cqw;font-weight:700;color:#fff;line-height:1.1">${p.name}</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:3cqw;color:rgba(255,255,255,.55)">@${p.user}</span>
+        </div>
+        <div style="font-family:'Archivo Black',sans-serif;font-size:${f.id==='story' ? '11cqw' : '8.4cqw'};text-transform:uppercase;line-height:.98;letter-spacing:-.01em;color:${t.glow};margin-top:1.6cqw;text-shadow:0 0 34px ${t.accent}aa">${t.name}</div>
+      </div>
+      <div style="margin-top:4cqw;flex:1;display:flex;justify-content:center;align-items:flex-start">
+        <div style="width:${f.id==='post' ? '72cqw' : '66cqw'};position:relative">
+          ${cardHTML(t)}
+        </div>
+      </div>
+      <div style="margin-top:4cqw;display:flex;align-items:stretch;border-top:2px solid ${t.accent}33;padding-top:3cqw;gap:3cqw">
+        ${[[fmt(p.total),'contributions'],[p.streak+'d','streak'],[''+p.active,'active days'], p.lang ? [p.lang[1]+'%',p.lang[0]] : ['2026','year']]
+          .map(([v,l]) => `<div style="flex:1;min-width:0"><div style="font-size:4.6cqw;font-weight:700;line-height:1;color:${t.glow}">${v}</div><div style="font-family:'JetBrains Mono',monospace;font-size:1.9cqw;text-transform:uppercase;letter-spacing:.18em;color:rgba(255,255,255,.5);margin-top:1cqw">${l}</div></div>`).join('')}
+      </div>
+      <div style="margin-top:3.4cqw;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1cqw">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:2.2cqw;color:rgba(255,255,255,.45)">certified ${p.pers}</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:2.2cqw;color:rgba(255,255,255,.45)">ghwrapped.app · by Estiak Ahmed</span>
+      </div>
+    </div>`;
+  bed.appendChild(frame);
+
+  try {
+    await document.fonts.ready;
+    await new Promise(r => setTimeout(r, 350)); // let fonts + avatar settle
+    const dataUrl = await htmlToImage.toPng(frame, { pixelRatio: 1, backgroundColor: '#0d1117' });
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `ghwrapped-${p.user}-2026-${tierId}-${formatId}.png`;
+    a.click();
+    btn.innerHTML = '✓ Saved';
+    setTimeout(() => { btn.innerHTML = orig; }, 1800);
+  } catch (err) {
+    console.error(err);
+    btn.innerHTML = '✗ failed';
+    setTimeout(() => { btn.innerHTML = orig; }, 1800);
+  } finally {
+    bed.removeChild(frame);
+  }
+}
+</script>
+</body>
+</html>
