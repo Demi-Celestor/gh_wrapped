@@ -89,15 +89,15 @@ export const WRAPPED_QUERY = /* GraphQL */ `
         totalPullRequestReviewContributions
         totalIssueContributions
         totalRepositoryContributions
-        contributionCalendar {
-          totalContributions
-          weeks {
-            contributionDays {
-              date
-              count
-            }
-          }
-        }
+contributionCalendar {
+  totalContributions
+  weeks {
+    contributionDays {
+      date
+      count: contributionCount
+    }
+  }
+}
         commitContributionsByRepository(maxRepositories: 10) {
           contributions {
             totalCount
