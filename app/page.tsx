@@ -1,4 +1,4 @@
-import { Github, ArrowRight, Sparkles } from "lucide-react";
+import { Github, ArrowRight } from "lucide-react";
 import UsernameForm from "@/components/UsernameForm";
 import { SITE, defaultYear } from "@/lib/site";
 import { TIERS } from "@/lib/tiers";
