@@ -386,6 +386,16 @@ function StoryStage({ data, scenes }: { data: WrappedData; scenes: SceneDef[] })
           else if (!last) next();
         }}
         onTouchStart={(e) => {
+          const target = e.target as Element;
+          if (
+            target.closest(
+              "button, a, input, textarea, select, [role='button'], [data-story-interactive='true']"
+            )
+          ) {
+            touch.current = null;
+            return;
+          }
+
           touch.current = {
             x: e.touches[0].clientX,
             y: e.touches[0].clientY,
