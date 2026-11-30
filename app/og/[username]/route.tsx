@@ -75,7 +75,7 @@ function userCard(d: WrappedData, avatarDataUrl: string | null): React.ReactElem
   const tier = tierFor(d.totalContributions);
   const topLang = d.languages[0];
   const topRepo = d.topRepos[0];
-  const brand = SITE.github.replace(/^https?:\/\//, "");
+  const brand = SITE.url.replace(/^https?:\/\//, "");
 
   return (
     <div
