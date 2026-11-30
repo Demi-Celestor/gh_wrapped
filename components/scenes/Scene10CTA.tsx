@@ -220,7 +220,16 @@ export default function Scene10CTA({ data }: { data: WrappedData }) {
         {SHARE_FORMATS.map((f) => (
           <div key={f.id} ref={(el) => { frameEls.current[f.id] = el; }}>
             <ShareFrame data={data} format={f}>
-              <div style={{ width: f.id === "post" ? "72cqw" : "66cqw" }}>
+              <div
+                style={{
+                  width:
+                    f.id === "post"
+                      ? "42cqw"
+                      : f.id === "card"
+                        ? "84cqw"
+                        : "62cqw",
+                }}
+              >
                 <TierCard data={data} tier={tier} interactive={false} />
               </div>
             </ShareFrame>
