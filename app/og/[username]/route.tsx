@@ -75,7 +75,7 @@ function userCard(d: WrappedData, avatarDataUrl: string | null): React.ReactElem
   const tier = tierFor(d.totalContributions);
   const topLang = d.languages[0];
   const topRepo = d.topRepos[0];
-  const brand = SITE.url.replace(/^https?:\/\//, "");
+  const brand = SITE.github.replace(/^https?:\/\//, "");
 
   return (
     <div
@@ -199,7 +199,7 @@ function userCard(d: WrappedData, avatarDataUrl: string | null): React.ReactElem
           </span>
           <span style={{ fontSize: 30, fontWeight: 700, display: "flex" }}>Wrapped</span>
           <span style={{ fontSize: 24, color: "#8b949e", display: "flex" }}>
-            by {SITE.author}
+            MADE BY {SITE.githubHandle}
           </span>
         </div>
         <div style={{ fontSize: 26, color: "#8b949e", display: "flex" }}>
