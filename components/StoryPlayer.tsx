@@ -361,49 +361,30 @@ function StoryStage({ data, scenes }: { data: WrappedData; scenes: SceneDef[] })
         </span>
       </div>
 
-      {/* the scene + tap zones */}
-      <div className="relative z-10 flex-1">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={scene.id}
-            className="absolute inset-0 flex items-center justify-center"
-            initial={{ opacity: 0, y: reduced ? 0 : 48, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: reduced ? 0 : -48, scale: 0.985 }}
-            transition={reduced ? { duration: 0.15 } : TRANSITION}
-          >
-            {scene.render(data)}
-          </motion.div>
-        </AnimatePresence>
-
-        {/* tap zones: left 30% = back, rest = forward */}
-        <button
-          type="button"
-          aria-label="Previous scene"
-          className="absolute inset-y-0 left-0 w-[30%] cursor-default focus:outline-none"
-          onClick={() => {
-            setManual(true);
-            prev();
-          }}
-        />
-        <button
-          type="button"
-          aria-label="Next scene"
-          className="absolute inset-y-0 right-0 w-[70%] cursor-default focus:outline-none"
-          onClick={() => {
-            if (suppressClick.current) {
-              suppressClick.current = false;
-              return;
-            }
-            setManual(true);
-            if (!last) next();
-          }}
-        />
-      </div>
-
-      {/* swipe surface */}
+      {/* Story navigation only handles taps on the canvas, never on controls. */}
       <div
-        className="absolute inset-0 z-0"
+        className="relative z-10 flex-1"
+        onClick={(e) => {
+          if (suppressClick.current) {
+            suppressClick.current = false;
+            return;
+          }
+
+          const target = e.target as Element;
+          if (
+            target.closest(
+              "button, a, input, textarea, select, [role='button'], [data-story-interactive='true']"
+            )
+          ) {
+            return;
+          }
+
+          setManual(true);
+          const bounds = e.currentTarget.getBoundingClientRect();
+          const x = e.clientX - bounds.left;
+          if (x < bounds.width * 0.3) prev();
+          else if (!last) next();
+        }}
         onTouchStart={(e) => {
           touch.current = {
             x: e.touches[0].clientX,
@@ -418,12 +399,30 @@ function StoryStage({ data, scenes }: { data: WrappedData; scenes: SceneDef[] })
           if (Math.abs(dx) > 48 || Math.abs(dy) > 48) {
             suppressClick.current = true;
             setManual(true);
-            if (Math.abs(dx) > Math.abs(dy)) next();
-            else if (dy < 0) next();
-            else prev();
+            if (Math.abs(dx) > Math.abs(dy)) {
+              if (dx < 0) next();
+              else prev();
+            } else if (dy < 0) {
+              next();
+            } else {
+              prev();
+            }
           }
         }}
-      />
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={scene.id}
+            className="absolute inset-0 flex items-center justify-center"
+            initial={{ opacity: 0, y: reduced ? 0 : 48, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: reduced ? 0 : -48, scale: 0.985 }}
+            transition={reduced ? { duration: 0.15 } : TRANSITION}
+          >
+            {scene.render(data)}
+          </motion.div>
+        </AnimatePresence>
+      </div>
 
       {/* hint — only on the first scene */}
       {index === 0 && (
