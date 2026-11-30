@@ -222,7 +222,7 @@ export function ShareFrame({
                 textAlign: "right",
               }}
             >
-              {SITE.url.replace(/^https?:\\/\\//, "")} · {SITE.author}
+              {SITE.url.replace(/^https?:\/\//, "")} · {SITE.author}
             </span>
           </div>
         </div>
@@ -356,7 +356,7 @@ export function ShareFrame({
               color: "rgba(255,255,255,0.45)",
             }}
           >
-            {SITE.url.replace(/^https?:\\/\\//, "")} · by {SITE.author}
+            {SITE.url.replace(/^https?:\/\//, "")} · by {SITE.author}
           </span>
         </div>
       </div>
