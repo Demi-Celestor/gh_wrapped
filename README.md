@@ -1,4 +1,4 @@
-# GHWrapped — Final Launch Edition
+# GHWrapped
 
 > Type any GitHub username → watch a cinematic story of their coding year → flex a tier card, download it in three layouts, and battle your friends. Built by [Estiak Ahmed](https://github.com/Demi-Celestor) · MIT.
 
