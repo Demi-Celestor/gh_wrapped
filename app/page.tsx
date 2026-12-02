@@ -51,10 +51,10 @@ export default function LandingPage() {
 
           <a
             href="/battle"
-            className="ghw-ripple-host group mt-4 flex w-full max-w-2xl items-center justify-between gap-3 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-left transition hover:bg-gold/20"
+            className="ghw-ripple-host group mt-4 flex w-full max-w-2xl items-center justify-between gap-3 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-left transition-[transform,border-color,background-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-gold/75 hover:bg-gold/15 hover:shadow-[0_10px_32px_rgba(227,179,65,0.10)] active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70 focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
           >
             <span className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gold/20 text-gold">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gold/20 text-gold transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-110">
                 <Swords className="h-4 w-4" aria-hidden />
               </span>
               <span>
@@ -64,7 +64,7 @@ export default function LandingPage() {
                 </span>
               </span>
             </span>
-            <span className="font-mono text-xs text-gold/70 transition group-hover:translate-x-0.5">
+            <span className="font-mono text-xs text-gold/70 transition-transform duration-300 group-hover:translate-x-1">
               →
             </span>
           </a>
@@ -79,7 +79,7 @@ export default function LandingPage() {
                 <a
                   key={f.login}
                   href={`/wrapped/${f.login}`}
-                  className="group flex items-center gap-2 rounded-full border border-edge bg-panel/70 py-1 pl-1 pr-3 transition hover:-translate-y-0.5 hover:border-violet/60"
+                  className="group flex items-center gap-2 rounded-full border border-edge bg-panel/70 py-1 pl-1 pr-3 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-violet/60 hover:shadow-[0_6px_20px_rgba(163,113,247,0.12)] active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet/70 focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
                   aria-label={`Unwrap ${f.name} (${f.login})`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -198,9 +198,9 @@ export default function LandingPage() {
                 </p>
                 <a
                   href="/wrapped/demo"
-                  className="inline-flex items-center gap-2 whitespace-nowrap font-mono text-xs text-violet transition hover:gap-3"
+                  className="group/demo inline-flex items-center gap-2 whitespace-nowrap font-mono text-xs text-violet transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet/70"
                 >
-                  watch the demo <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                  watch the demo <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/demo:translate-x-1" aria-hidden />
                 </a>
               </div>
             </div>
