@@ -360,17 +360,23 @@ function MatchStage({ user1, user2 }: { user1: string; user2: string }) {
           </motion.div>
         </AnimatePresence>
 
-        {/* tap zones */}
-        <button
-          aria-label="Previous stage"
-          className="absolute inset-y-0 left-0 z-10 w-[30%] cursor-default focus:outline-none"
-          onClick={() => go(-1)}
-        />
-        <button
-          aria-label="Next stage"
-          className="absolute inset-y-0 right-0 z-10 w-[70%] cursor-default focus:outline-none"
-          onClick={() => go(1)}
-        />
+        {/* Tap zones are only needed while navigating the story.
+            On the verdict screen they would sit over the action buttons and
+            intercept clicks, so remove them from the final stage. */}
+        {stage < STAGES.length - 1 && (
+          <>
+            <button
+              aria-label="Previous stage"
+              className="absolute inset-y-0 left-0 z-10 w-[30%] cursor-default focus:outline-none"
+              onClick={() => go(-1)}
+            />
+            <button
+              aria-label="Next stage"
+              className="absolute inset-y-0 right-0 z-10 w-[70%] cursor-default focus:outline-none"
+              onClick={() => go(1)}
+            />
+          </>
+        )}
       </div>
     </div>
   );
