@@ -4,6 +4,7 @@
  */
 import type {
   CalendarDay,
+  DayOfWeekStats,
   LanguageShare,
   TopRepo,
   WrappedData,
@@ -59,6 +60,36 @@ export function aggregate(raw: RawUser, year: number): WrappedData {
     if (d.count > 0) activeDays += 1;
   }
 
+  // ── Day-of-week distribution (Mon-first) + busiest month ──
+  const DOW_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const dowCounts = [0, 0, 0, 0, 0, 0, 0]; // Mon..Sun
+  const monthCounts = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  for (const d of inYear) {
+    // getUTCDay(): 0=Sun..6=Sat → convert to Mon-first index
+    const jsDow = new Date(d.date + "T00:00:00Z").getUTCDay();
+    dowCounts[(jsDow + 6) % 7] += d.count;
+    monthCounts[Number(d.date.slice(5, 7)) - 1] += d.count;
+  }
+  const dowTotal = dowCounts.reduce((a, b) => a + b, 0);
+  const dayOfWeek: DayOfWeekStats[] = DOW_LABELS.map((label, i) => ({
+    label,
+    count: dowCounts[i],
+    pct: dowTotal > 0 ? Math.round((dowCounts[i] / dowTotal) * 100) : 0,
+  }));
+  const busiestMonth = monthCounts.indexOf(Math.max(...monthCounts));
+
+  // Work style: weekend share vs weekday share of contributions.
+  const weekendPct =
+    dowTotal > 0 ? Math.round(((dowCounts[5] + dowCounts[6]) / dowTotal) * 100) : 0;
+  const workStyle: WrappedData["workStyle"] =
+    weekendPct >= 33 ? "weekend-warrior" : weekendPct >= 22 ? "everyday" : "corporate";
+
+  // Total stars across the user's own non-fork repos (the 100-repo slice).
+  const totalStars = (raw.repositories?.nodes ?? []).reduce(
+    (a, repo) => a + (repo?.stargazerCount ?? 0),
+    0
+  );
+
   // Languages: sum bytes per language across their non-fork, most-recently-
   // pushed repos (top 100 — the query's honest ceiling). Official GitHub
   // colors straight from the API; langColors.ts only fills rare nulls.
@@ -108,6 +139,9 @@ export function aggregate(raw: RawUser, year: number): WrappedData {
     longestGap,
     breakdown,
     languages: allLanguages,
+    dayOfWeek,
+    followers: raw.followers.totalCount,
+    totalStars,
   });
 
   // Top 5 repos by this year's commit count.
@@ -145,6 +179,11 @@ export function aggregate(raw: RawUser, year: number): WrappedData {
     topRepos,
     languages: allLanguages.slice(0, 5),
     personality,
+    dayOfWeek,
+    busiestMonth,
+    totalStars,
+    followers: raw.followers.totalCount,
+    workStyle,
     generatedAt: new Date().toISOString(),
     tierId: tierFor(totalContributions).id,
   };

@@ -35,8 +35,9 @@ export interface RawUser {
       };
     }[];
   };
-  repositories: {
+      repositories: {
     nodes: {
+      stargazerCount: number;
       languages: {
         edges: { size: number; node: RawLanguage }[];
       } | null;
@@ -122,6 +123,7 @@ contributionCalendar {
         orderBy: { field: PUSHED_AT, direction: DESC }
       ) {
         nodes {
+          stargazerCount
           languages(first: 10, orderBy: { field: SIZE, direction: DESC }) {
             edges {
               size
@@ -152,12 +154,17 @@ function yearRange(year: number): { from: string; to: string } {
 }
 
 /**
- * Run the wrapped query for one user + year.
- * Throws GithubError with a friendly kind for every failure mode our API
- * route turns into a friendly payload (never a raw stack trace).
+ * Run the wrapped query for one user + year. When `userToken` is present
+ * (OAuth sign-in: the visitor's OWN token), it's used instead of the server
+ * token — the calendar then includes private contributions, and the result
+ * must never hit shared caches.
  */
-export async function fetchWrappedRaw(login: string, year: number): Promise<RawUser> {
-  const token = process.env.GITHUB_TOKEN;
+export async function fetchWrappedRaw(
+  login: string,
+  year: number,
+  userToken?: string
+): Promise<RawUser> {
+  const token = userToken ?? process.env.GITHUB_TOKEN;
   if (!token) {
     throw new GithubError(
       "token_missing",

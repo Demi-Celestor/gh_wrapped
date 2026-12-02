@@ -75,6 +75,43 @@ export default function Scene08Personality({ data }: { data: WrappedData }) {
         >
           {why[p.id] ?? "certified"}
         </motion.span>
+
+        {/* secondary badges — collectible-style chips, 0–2 */}
+        {p.badges.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: reduced ? 0 : 1.4 }}
+            className="mt-6 flex flex-wrap items-center justify-center gap-2"
+          >
+            {p.badges.map((b, i) => (
+              <motion.span
+                key={b.id}
+                initial={{ opacity: 0, scale: 0.7, rotate: reduced ? 0 : -6 }}
+                animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                transition={{
+                  delay: reduced ? 0 : 1.55 + i * 0.18,
+                  type: "spring",
+                  stiffness: 320,
+                  damping: 16,
+                }}
+                className="flex items-center gap-2 rounded-xl border px-3 py-2"
+                style={{
+                  borderColor: `${p.accent}44`,
+                  backgroundColor: `${p.accent}0d`,
+                }}
+              >
+                <Sparkles className="h-3.5 w-3.5" style={{ color: p.accent }} aria-hidden />
+                <span className="text-left">
+                  <span className="block font-display text-xs font-bold" style={{ color: p.accent }}>
+                    {b.label}
+                  </span>
+                  <span className="block font-mono text-[10px] text-dim">{b.detail}</span>
+                </span>
+              </motion.span>
+            ))}
+          </motion.div>
+        )}
       </div>
     </div>
   );

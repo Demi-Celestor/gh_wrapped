@@ -29,8 +29,18 @@ function cacheKey(username: string, year: number): string {
 export async function getWrapped(
   username: string,
   year: number,
-  opts: { fresh?: boolean } = {}
+  opts: { fresh?: boolean; userToken?: string } = {}
 ): Promise<WrappedData> {
+  // Private (OAuth) fetches bypass every shared cache: the user's token
+  // sees private counts that must never leak into the anonymous copy.
+  if (opts.userToken) {
+    const raw = await fetchWrappedRaw(username, year, opts.userToken);
+    const data = aggregate(raw, year);
+    data.source = "live";
+    data.includesPrivate = true;
+    return data;
+  }
+
   const key = cacheKey(username, year);
   const ttl = isDemo(username) ? DEMO_TTL_SECONDS : LIVE_TTL_SECONDS;
 

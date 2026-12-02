@@ -297,11 +297,11 @@ export default function TierCard({
                       {data.personality.title}
                     </div>
                     <div className="mt-[0.8%] font-mono text-[clamp(6px,2cqw,9px)] tracking-wider text-white/35">
-                      {serial} · {tier.rarity} print
+                      {serial} · DEVELOPER EDITION
                     </div>
                   </div>
-                  <div className="shrink-0 text-right font-mono text-[clamp(7px,2.2cqw,10px)] leading-relaxed tracking-wider text-white/45">
-                    <div>MADE BY</div>
+                  <div className="shrink-0 text-right font-mono text-[clamp(7px,2.2cqw,10px)] leading-relaxed text-white/40">
+                    <div>CREATED BY</div>
                     <div>{SITE.githubHandle}</div>
                   </div>
                 </div>

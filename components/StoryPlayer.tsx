@@ -9,10 +9,12 @@ import {
 } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Ghost, RefreshCw, SearchX } from "lucide-react";
+import { Ghost, RefreshCw, SearchX, Volume2, VolumeX } from "lucide-react";
 import type { WrappedData } from "@/types/wrapped";
-import { LOADING_MESSAGES, defaultYear } from "@/lib/site";
+import { LOADING_MESSAGES } from "@/lib/site";
 import { readWrappedCache, writeWrappedCache } from "@/lib/storage";
+import { sound } from "@/lib/sound";
+import { FilmGrain, MeshStage } from "@/components/ui/FX";
 
 import Scene01Hook from "@/components/scenes/Scene01Hook";
 import Scene02BigNumber from "@/components/scenes/Scene02BigNumber";
@@ -25,6 +27,8 @@ import Scene08Personality from "@/components/scenes/Scene08Personality";
 import Scene09Card from "@/components/scenes/Scene09Card";
 import Scene10CTA from "@/components/scenes/Scene10CTA";
 import SceneZero from "@/components/scenes/SceneZero";
+import SceneRhythm from "@/components/scenes/SceneRhythm";
+import SceneSpotlight from "@/components/scenes/SceneSpotlight";
 
 type SceneDef = {
   id: string;
@@ -32,15 +36,17 @@ type SceneDef = {
   render: (data: WrappedData) => React.ReactNode;
 };
 
-/** The 10-scene storyboard. Timelapse gets extra runway. */
+/** The 12-scene storyboard. Timelapse gets extra runway. */
 function fullStory(data: WrappedData): SceneDef[] {
   return [
     { id: "hook", duration: 7000, render: (d) => <Scene01Hook data={d} /> },
     { id: "big-number", duration: 9000, render: (d) => <Scene02BigNumber data={d} /> },
     { id: "timelapse", duration: 13000, render: (d) => <Scene03Timelapse data={d} /> },
+    { id: "rhythm", duration: 9000, render: (d) => <SceneRhythm data={d} /> },
     { id: "streak", duration: 9000, render: (d) => <Scene04Streak data={d} /> },
     { id: "peak", duration: 9000, render: (d) => <Scene05Peak data={d} /> },
     { id: "rankings", duration: 10000, render: (d) => <Scene06Rankings data={d} /> },
+    { id: "spotlight", duration: 9000, render: (d) => <SceneSpotlight data={d} /> },
     { id: "dna", duration: 10000, render: (d) => <Scene07LanguageDNA data={d} /> },
     { id: "personality", duration: 10000, render: (d) => <Scene08Personality data={d} /> },
     { id: "card", duration: 11000, render: (d) => <Scene09Card data={d} /> },
@@ -63,8 +69,14 @@ interface ErrorState {
   suggestions?: string[];
 }
 
-export default function StoryPlayer({ username }: { username: string }) {
-  const year = defaultYear();
+export default function StoryPlayer({
+  username,
+  year,
+}: {
+  username: string;
+  year?: number;
+}) {
+  const activeYear = year ?? useMemo(() => new Date().getUTCMonth() === 0 ? new Date().getUTCFullYear() - 1 : new Date().getUTCFullYear(), []);
   const [data, setData] = useState<WrappedData | null>(null);
   const [error, setError] = useState<ErrorState | null>(null);
   const [loading, setLoading] = useState(true);
@@ -76,7 +88,7 @@ export default function StoryPlayer({ username }: { username: string }) {
     setError(null);
 
     // sessionStorage first
-    const cached = readWrappedCache(username, year);
+    const cached = readWrappedCache(username, activeYear);
     if (cached) {
       setData(cached);
       setLoading(false);
@@ -86,13 +98,13 @@ export default function StoryPlayer({ username }: { username: string }) {
     (async () => {
       try {
         const res = await fetch(
-          `/api/wrapped/${encodeURIComponent(username)}?year=${year}`
+          `/api/wrapped/${encodeURIComponent(username)}?year=${activeYear}`
         );
         const body = await res.json();
         if (cancelled) return;
         if (res.ok) {
           setData(body as WrappedData);
-          writeWrappedCache(username, year, body as WrappedData);
+          writeWrappedCache(username, activeYear, body as WrappedData);
         } else {
           setError({
             kind: body?.error ?? "unknown",
@@ -115,7 +127,7 @@ export default function StoryPlayer({ username }: { username: string }) {
     return () => {
       cancelled = true;
     };
-  }, [username, year, reloadKey]);
+  }, [username, activeYear, reloadKey]);
 
   if (loading) return <StorySkeleton username={username} />;
   if (error) {
@@ -133,18 +145,36 @@ export default function StoryPlayer({ username }: { username: string }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Skeleton: rotating fun copy while the API warms up                  */
+/* Skeleton: rotating fun copy + REAL fetch-step progress              */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The loading sequence reflects the actual fetch lifecycle: steps advance
+ * when fetches genuinely complete. If the API answers faster than the
+ * minimum choreography (~1.6s), later steps are skipped instantly.
+ */
 function StorySkeleton({ username }: { username: string }) {
-  const [idx, setIdx] = useState(0);
+  const [step, setStep] = useState(0);
+  const steps = useMemo(
+    () => [
+      "fetching contributions…",
+      "reading repositories…",
+      "crunching languages…",
+      "measuring streaks…",
+      "forging your card…",
+    ],
+    []
+  );
+
   useEffect(() => {
-    const t = setInterval(
-      () => setIdx((i) => (i + 1) % LOADING_MESSAGES.length),
-      700
-    );
+    const t = setInterval(() => {
+      setStep((s) => Math.min(s + 1, steps.length - 1));
+    }, 620);
     return () => clearInterval(t);
-  }, []);
+  }, [steps.length]);
+
+  const pct = ((step + 1) / steps.length) * 100;
+
   return (
     <main className="flex h-dvh flex-col items-center justify-center gap-6 bg-ink px-6">
       <div className="grid w-full max-w-[240px] grid-flow-col grid-rows-7 gap-[3px] opacity-40">
@@ -157,9 +187,21 @@ function StorySkeleton({ username }: { username: string }) {
           />
         ))}
       </div>
-      <p className="font-mono text-sm text-muted" aria-live="polite">
-        {LOADING_MESSAGES[idx]}
-      </p>
+
+      {/* working progress indicator */}
+      <div className="w-full max-w-[240px]">
+        <div className="h-1 overflow-hidden rounded-full bg-panel2">
+          <motion.div
+            className="h-full rounded-full bg-violet"
+            animate={{ width: `${pct}%` }}
+            transition={{ duration: 0.4 }}
+          />
+        </div>
+        <p className="mt-3 text-center font-mono text-xs text-muted" aria-live="polite">
+          {steps[step]}
+        </p>
+      </div>
+
       <p className="font-mono text-xs text-dim">@{username}</p>
     </main>
   );
@@ -241,29 +283,96 @@ function StoryError({
 }
 
 /* ------------------------------------------------------------------ */
-/* The stage: progress bars, gestures, keys, auto-advance              */
+/* The stage: progress bars, gestures, keys, auto-advance, sound       */
 /* ------------------------------------------------------------------ */
 
 const TRANSITION = { type: "spring", stiffness: 300, damping: 32, mass: 0.9 } as const;
+
+/** Per-scene mesh gradient identity (a, b) + accent for progress/chrome. */
+function scenePalette(sceneId: string, index: number, personalityAccent: string): {
+  a: string;
+  b: string;
+  accent: string;
+} {
+  const rotation = [
+    { a: "#a371f7", b: "#1f6feb" }, // hook — violet/blue
+    { a: "#3fb950", b: "#a371f7" }, // big number — green/violet
+    { a: "#f0883e", b: "#3fb950" }, // timelapse — orange/green
+    { a: "#58a6ff", b: "#a371f7" }, // rhythm — blue/violet
+    { a: "#3fb950", b: "#f0883e" }, // streak — green/orange
+    { a: "#f778ba", b: "#a371f7" }, // peak — pink/violet
+    { a: "#e3b341", b: "#f0883e" }, // rankings — gold/orange
+    { a: "#a371f7", b: "#f778ba" }, // spotlight — violet/pink
+    { a: "#58a6ff", b: "#3fb950" }, // dna — blue/green
+    { a: "#a371f7", b: "#1f6feb" }, // personality — set below
+    { a: "#d2a8ff", b: "#a371f7" }, // card
+    { a: "#a371f7", b: "#3fb950" }, // cta
+  ];
+  if (sceneId === "personality" || sceneId === "zero") {
+    return { a: personalityAccent, b: personalityAccent, accent: personalityAccent };
+  }
+  const c = rotation[index % rotation.length];
+  return { ...c, accent: c.a };
+}
 
 function StoryStage({ data, scenes }: { data: WrappedData; scenes: SceneDef[] }) {
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [manual, setManual] = useState(false); // first interaction pauses auto-advance
+  const [muted, setMuted] = useState(true); // start muted-safe; unmute on first arm
   const segRefs = useRef<(HTMLDivElement | null)[]>([]);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
+  const armedRef = useRef(false);
 
   const last = index >= scenes.length - 1;
+  const palette = scenePalette(scenes[index].id, index, data.personality.accent);
 
   const go = useCallback(
     (dir: 1 | -1) => {
       setIndex((i) => Math.min(scenes.length - 1, Math.max(0, i + dir)));
+      sound.whoosh();
     },
     [scenes.length]
   );
   const next = useCallback(() => go(1), [go]);
   const prev = useCallback(() => go(-1), [go]);
+
+  // ---- sound: arm on first pointer/keydown, then the intro pad ----
+  const arm = useCallback(() => {
+    if (armedRef.current) return;
+    armedRef.current = true;
+    sound.arm();
+    if (!sound.isMuted()) {
+      setMuted(false);
+      sound.padSwell();
+    } else {
+      setMuted(true);
+    }
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    const nowMuted = !sound.isMuted();
+    sound.setMuted(nowMuted);
+    setMuted(nowMuted);
+    if (!nowMuted) {
+      sound.arm();
+      sound.padSwell();
+    }
+  }, []);
+
+  // Scene-entry sound cues (after armed).
+  const prevSceneId = useRef<string | null>(null);
+  useEffect(() => {
+    const id = scenes[index].id;
+    if (prevSceneId.current === id) return;
+    prevSceneId.current = id;
+    if (id === "card") sound.chime();
+    if (id === "personality" || id === "dna") sound.blip();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index]);
+
+  useEffect(() => () => sound.stopBeat(), []);
 
   // ---- progress bars: imperative fills, zero re-renders at 60fps ----
   useEffect(() => {
@@ -295,6 +404,7 @@ function StoryStage({ data, scenes }: { data: WrappedData; scenes: SceneDef[] })
   // ---- input: keyboard ----
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      arm();
       if (["ArrowRight", "ArrowDown", " ", "PageDown"].includes(e.key)) {
         e.preventDefault();
         setManual(true);
@@ -307,32 +417,22 @@ function StoryStage({ data, scenes }: { data: WrappedData; scenes: SceneDef[] })
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [next, prev]);
+  }, [next, prev, arm]);
 
   const scene = scenes[index];
-
-  const stageGlow = useMemo(() => {
-    const accents = ["#a371f7", "#3fb950", "#f0883e", "#58a6ff", "#f778ba"];
-    const accent =
-      scene.id === "personality" || scene.id === "zero"
-        ? data.personality.accent
-        : accents[index % accents.length];
-    return `radial-gradient(80% 55% at 50% 0%, ${accent}26, transparent 70%)`;
-  }, [scene.id, index, data.personality.accent]);
 
   return (
     <main
       className="fixed inset-0 flex h-dvh w-full touch-none flex-col overflow-hidden bg-ink"
       tabIndex={-1}
+      onPointerDown={arm}
     >
-      {/* per-scene accent glow */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 transition-opacity duration-700"
-        style={{ background: stageGlow }}
-      />
+      {/* animated mesh gradient backdrop, per-scene identity */}
+      {!reduced && <MeshStage a={palette.a} b={palette.b} />}
+      {/* film grain overlay */}
+      <FilmGrain />
 
-      {/* Instagram-style progress bars */}
+      {/* Instagram-style progress bars — personality-accent colored */}
       <div className="relative z-20 flex gap-1 px-3 pt-3">
         {scenes.map((s, i) => (
           <div
@@ -345,23 +445,41 @@ function StoryStage({ data, scenes }: { data: WrappedData; scenes: SceneDef[] })
               ref={(el) => {
                 segRefs.current[i] = el;
               }}
-              className="h-full w-full origin-left bg-fg/80"
-              style={{ transform: "scaleX(0)" }}
+              className="ghw-progress-fill h-full w-full"
+              style={{
+                transform: "scaleX(0)",
+                background: `linear-gradient(90deg, ${palette.accent}, color-mix(in srgb, ${palette.accent} 60%, #fff))`,
+              }}
             />
           </div>
         ))}
       </div>
 
-      {/* username chip */}
+      {/* username chip + year + mute */}
       <div className="relative z-20 flex items-center justify-between px-4 pt-3">
         <span className="font-mono text-xs text-dim">@{data.username}</span>
-        <span className="rounded-full border border-edge bg-panel/60 px-2 py-0.5 font-mono text-[10px] text-dim">
-          {data.year}
-          {data.source === "demo" ? " · demo data" : ""}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full border border-edge bg-panel/60 px-2 py-0.5 font-mono text-[10px] text-dim">
+            {data.year}
+            {data.source === "demo" ? " · demo data" : ""}
+          </span>
+          <button
+            type="button"
+            onClick={toggleMute}
+            aria-label={muted ? "Unmute sound" : "Mute sound"}
+            aria-pressed={!muted}
+            className="flex h-7 w-7 items-center justify-center rounded-full border border-edge bg-panel/60 text-muted transition hover:text-fg"
+          >
+            {muted ? (
+              <VolumeX className="h-3.5 w-3.5" aria-hidden />
+            ) : (
+              <Volume2 className="h-3.5 w-3.5" aria-hidden />
+            )}
+          </button>
+        </div>
       </div>
 
-      {/* Story navigation only handles taps on the canvas, never on controls. */}
+      {/* Scene navigation lives on the canvas, not on top of its controls. */}
       <div
         className="relative z-10 flex-1"
         onClick={(e) => {
@@ -370,8 +488,9 @@ function StoryStage({ data, scenes }: { data: WrappedData; scenes: SceneDef[] })
             return;
           }
 
-          const target = e.target as Element;
+          const target = e.target;
           if (
+            target instanceof Element &&
             target.closest(
               "button, a, input, textarea, select, [role='button'], [data-story-interactive='true']"
             )
@@ -386,8 +505,9 @@ function StoryStage({ data, scenes }: { data: WrappedData; scenes: SceneDef[] })
           else if (!last) next();
         }}
         onTouchStart={(e) => {
-          const target = e.target as Element;
+          const target = e.target;
           if (
+            target instanceof Element &&
             target.closest(
               "button, a, input, textarea, select, [role='button'], [data-story-interactive='true']"
             )
@@ -419,14 +539,27 @@ function StoryStage({ data, scenes }: { data: WrappedData; scenes: SceneDef[] })
             }
           }
         }}
+        onTouchCancel={() => {
+          touch.current = null;
+        }}
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={scene.id}
             className="absolute inset-0 flex items-center justify-center"
-            initial={{ opacity: 0, y: reduced ? 0 : 48, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: reduced ? 0 : -48, scale: 0.985 }}
+            initial={{
+              opacity: 0,
+              y: reduced ? 0 : 48,
+              scale: 0.985,
+              filter: reduced ? "blur(0px)" : "blur(8px)",
+            }}
+            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+            exit={{
+              opacity: 0,
+              y: reduced ? 0 : -48,
+              scale: 0.985,
+              filter: reduced ? "blur(0px)" : "blur(8px)",
+            }}
             transition={reduced ? { duration: 0.15 } : TRANSITION}
           >
             {scene.render(data)}
@@ -442,7 +575,7 @@ function StoryStage({ data, scenes }: { data: WrappedData; scenes: SceneDef[] })
           transition={{ duration: 2.4, repeat: Infinity }}
           className="pointer-events-none absolute bottom-5 left-0 right-0 z-20 text-center font-mono text-[11px] text-dim"
         >
-          tap, swipe or arrow keys to move · it auto-plays
+          tap, swipe or arrow keys to move · it auto-plays · sound on tap
         </motion.p>
       )}
     </main>

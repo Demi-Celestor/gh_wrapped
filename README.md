@@ -1,12 +1,21 @@
-# GHWrapped
+# GHWrapped — Final Launch Edition
 
-> Type any GitHub username → watch a cinematic, Spotify-Wrapped-style story of their coding year → get a shareable tier card that advertises the app back to everyone who sees it.
+> Type any GitHub username → watch a cinematic story of their coding year → flex a tier card, download it in three layouts, and battle your friends. Built by [Estiak Ahmed](https://github.com/Demi-Celestor) · MIT.
 
-**Built by [Estiak Ahmed](https://github.com/Demi-Celestor)** · MIT License
-
-**Stack**: Next.js 15 (App Router) · TypeScript · Tailwind CSS · Framer Motion · GitHub GraphQL API v4 · Upstash Redis · `next/og` · Vercel.
+**Stack**: Next.js 15 (App Router) · TypeScript · Tailwind CSS · Framer Motion · GitHub GraphQL API v4 · Upstash Redis · `next/og` · Web Audio API (procedural sound) · Vercel.
 
 ---
+
+## What's in this edition
+
+- **12-scene cinematic story** — hook, big number, day-by-day timelapse (with hottest-month highlight), weekly-rhythm chart, streak & ghost mode, peak day, repo leaderboard, stars & followers spotlight, language DNA, personality + collectible badges, tier reveal, CTA.
+- **Battle mode** — `/battle/you/vs/them`: six scored categories, language-compatibility %, verdict with full breakdown, its own OG card, and a "Challenge a friend" CTA at the end of every solo story.
+- **Three share-card layouts** — MINIMAL (big number + personality), POSTER (stats grid, the default), TERMINAL (retro ASCII) — each downloadable in four formats (Story 9:16, Post 1:1, **4:5 portrait 1080×1350**, Card 3:4) at **2× resolution**.
+- **Procedural sound design** — Web Audio only, zero audio files: pad swell on intro, ticks on count-ups, whoosh on transitions, chime + confetti on the final card, optional lo-fi beat. Starts after first tap (autoplay-safe), mute persists in localStorage.
+- **Year selector** — pick the current year or the three before it on the landing page; every layer honors `?year=` (API, cache keys, OG cards, metadata).
+- **GitHub OAuth (optional)** — sign in to unlock your private contribution counts. Short-lived 1-hour cookie, no long-term token storage, fully isolated from public caches. The app runs perfectly without it.
+- **Landing page** — one screen: live assembling heatmap background, "N wrappeds generated" live counter (Upstash), famous-dev quick-try chips (torvalds, gaearon, sindresorhus, antfu, yyx990803, kentcdodds), battle entry.
+- **Cinematic layer** — animated mesh gradients per scene, film grain, blur-spring scene transitions, personality-accent progress bars, tap ripples, confetti, real fetch-step loading sequence. All disabled under `prefers-reduced-motion`.
 
 ## Quickstart
 
@@ -16,42 +25,37 @@ cp .env.example .env   # then fill in GITHUB_TOKEN (see below)
 npm run dev            # http://localhost:3000
 ```
 
-No token yet? The app still runs in **demo mode** — [`/wrapped/demo`](http://localhost:3000/wrapped/demo) serves a deterministic sample persona ("Demo Dev", 1,847 contributions), and every other username returns a friendly "add a token" state.
+No token yet? The app still runs in **demo mode** — [`/wrapped/demo`](http://localhost:3000/wrapped/demo) serves a deterministic sample persona, and every other username returns a friendly "add a token" state.
 
 ## Environment variables
 
 | Variable | Required | What it does |
 | --- | --- | --- |
-| `GITHUB_TOKEN` | for real data | Classic PAT with **zero scopes** (public data needs none). Create at github.com/settings/tokens → classic → no boxes checked. Server-side only — never exposed to the client. |
-| `UPSTASH_REDIS_REST_URL` / `..._TOKEN` | production | Redis cache (free tier) + the milestone counters. Without it the app falls back to an in-memory cache — fine for dev, use Upstash in production (viral traffic, multiple lambdas). |
-| `NEXT_PUBLIC_SITE_URL` | production | Canonical origin for OG metadata + share links, e.g. `https://ghwrapped.vercel.app`. |
-| `NEXT_PUBLIC_SITE_HANDLE` | no | Override the author handle stamped on share cards (defaults to `@Demi-Celestor`). |
-
-Everything is already branded — name, footer, cards and OG images read from `lib/site.ts`. Change `SITE.author` / `SITE.github` there if you ever fork it.
+| `GITHUB_TOKEN` | for real data | Classic PAT with **zero scopes** (public data needs none). Create at github.com/settings/tokens → classic → no boxes checked. Server-side only. |
+| `UPSTASH_REDIS_REST_URL` / `..._TOKEN` | production | Redis cache + live counter + per-user view counters. Without it: in-memory cache (fine for dev) and the landing counter hides itself. |
+| `NEXT_PUBLIC_SITE_URL` | production | Canonical origin for OG metadata + share links. |
+| `NEXT_PUBLIC_SITE_HANDLE` | no | Override the author handle on share cards (defaults to `@Demi-Celestor`). |
+| `GITHUB_OAUTH_CLIENT_ID` | optional | GitHub OAuth App client id. Set **both** OAuth vars to enable "Sign in with GitHub" (private contributions). Leave unset to run anonymous-only. |
+| `GITHUB_OAUTH_CLIENT_SECRET` | optional | GitHub OAuth App client secret. Callback URL: `https://your-domain/api/auth/github/callback`. |
 
 ## How the data flows
 
 ```
-username ──► app/api/wrapped/[username]  (single GraphQL query)
-                 │  cache miss?  Upstash / memory  keyed wrapped:{user}:{year}, 24h TTL
-                 │  single-flight: concurrent cold requests = one GitHub call
-                 ▼
-            lib/aggregate.ts  →  WrappedData  (streaks, gaps, peak, languages, personality, tier)
-                 │
-   ┌─────────────┼──────────────────┬
-   ▼             ▼                  ▼
-StoryPlayer   app/og/[username]  sessionStorage
-(10 scenes)   (edge, 1200×630)    (client-side warm cache)
+username+year ──► app/api/wrapped/[username]  (single GraphQL query)
+                       │  cache: Upstash wrapped:{user}:{year}, 24h TTL (demo: 5min)
+                       │  OAuth self-fetches bypass every cache (private data)
+                       │  single-flight: concurrent cold requests = one GitHub call
+                       ▼
+                  lib/aggregate.ts → WrappedData
+                       │  (contributions, streaks, peak, day-of-week, busiest month,
+                       │   languages, stars, followers, badges, personality, tier)
+   ┌──────────┬───────┼────────────┬──────────────┐
+   ▼          ▼       ▼            ▼              ▼
+StoryPlayer  OG card  battle page  battle OG    sessionStorage
+(12 scenes)  POSTER  (2 fetches)  (2 fetches)  (client warm cache)
 ```
 
-- **One GraphQL query** per user per year (`lib/github.ts`). Budget: 5,000 points/hour — the cache is what keeps you alive on a viral day.
-- **Personality archetypes** (`lib/personality.ts`): Marathoner → Ghost Who Codes → PR Machine → Polyglot → Specialist → Founder → Reviewer → Perfectionist → Consistent One. First match wins.
-- **Language colors** come straight from GitHub's API (`node.color` on every Language). `lib/langColors.ts` is only a null-fallback map (linguist values).
-- **Counters** (Upstash): `wrapped:total` INCRs once per wrapped generated, `views:{username}` per story view. Read them at `/api/stats` — these are your milestone-post numbers.
-
-## The tier system (the flex layer)
-
-Six ranks by raw contribution count (`lib/tiers.ts` — one file, full design tokens; TierCard, Scene 9, the landing ladder and the OG image all render from it):
+## The tier system
 
 | Tier | Range | Rarity | Emblem |
 | --- | --- | --- | --- |
@@ -62,103 +66,48 @@ Six ranks by raw contribution count (`lib/tiers.ts` — one file, full design to
 | Main Character | 1500–2999 | Epic | MC |
 | Final Boss | 3000+ | Legendary | BOSS |
 
-Each tier carries its own gradient, holo-shimmer colors, accent, glow, emblem watermark and hype line ("You ARE the hard part of someone's year.").
+## Battle mode
 
-## The premium tier card
+`/battle?challenge=you` (entry form) → `/battle/[user1]/vs/[user2]` (the match). Six categories, 1 point each: **contributions, longest streak, peak day, active days, followers, stars**. Category ties are broken by total contributions. Language compatibility = Σ min(shareA, shareB) over shared languages. Both users' data comes from the same cached single-user layer — a battle is just two cache hits. Unfurls its own OG card (`/og/battle/a/vs/b`).
 
-`components/ui/TierCard.tsx` — a collectible-grade 3:4 trading card:
+## Sound design (Web Audio, zero files)
 
-- **foil ring** — rainbow conic-gradient border that catches light on tilt
-- **double frame** — inner hairline frame with accent corner ticks
-- **gloss + texture** — top-down sheen over fine diagonal card-stock lines
-- **holo shimmer sweep** + sparkle field scaled by rarity (Common 5 → Legendary 15)
-- **pointer-tracked 3D tilt** with a glare streak that follows the cursor
-- **holo name strip** under the slam-face tier name, plus a deterministic **serial №** ("№ 04217 · Legendary print")
-- all type sized in container queries, so a 1080px render is pixel-identical to the on-screen card
+`lib/sound.ts` — a singleton engine: pad swell (intro), tick (count-ups, rate-limited), whoosh (transitions), slam (tier reveal), chime (final card + confetti), lo-fi beat (oscillator kick/hat/bass under the story). The AudioContext is created on the first user tap (autoplay-safe); mute persists via `localStorage: ghw:muted`.
 
-`prefers-reduced-motion` gets a static card. Scene 9 is the tier **reveal**: suspense ("determining your rank…") → the tier name slams in with a ray burst → the card pops. Mid tiers get the retention hook — "X more contributions until {next tier}".
+## Share cards
 
-## Download formats (platform-native)
-
-Scene 10's format picker renders each share frame off-screen at **true pixel size** via `html-to-image` (`components/ui/ShareFrame.tsx`):
-
-| Format | Ratio | Pixels | Made for |
-| --- | --- | --- | --- |
-| **Story** | 9:16 | 1080×1920 | Instagram / Facebook / WhatsApp stories |
-| **Post** | 1:1 | 1080×1080 | Instagram / Facebook feed, X (Twitter) |
-| **Card** | 3:4 | 1080×1440 | the trading card itself — crisp, zoomable |
-
-Each frame: tier-tinted gradient backdrop, sparkle field, name + handle + slam-face tier name, the card, a stat row, and the branding footer — no upscaling, exact dimensions every time.
-
-## The 10 scenes
-
-1. **Hook** — "Hi {name}." with their heatmap assembling behind everything
-2. **Big Number** — count-up (easeOutExpo) + particle burst + "you showed up N days"
-3. **Timelapse** — the signature scene: the year lights up day-by-day, months ticking
-4. **Streak** — dot-chain motif + the ghost-mode punchline
-5. **Peak** — "{Month D}. {N} in one day. What were you building? (Don't answer. We're scared.)"
-6. **Rankings** — top-5 leaderboard, #1 gets the crown
-7. **Language DNA** — animated donut, official colors, "N% Whatever-That-Was"
-8. **Personality** — the archetype card, custom accent per type
-9. **Tier Reveal** — suspense → SLAM → the premium holo tier card (the main attraction)
-10. **CTA** — share (Web Share API), copy link, format picker + PNG downloads
-
-Navigation: tap (left 30% back / right forward), swipe, arrow keys. Auto-advance (~8–10s per scene) pauses on the first interaction. `prefers-reduced-motion` → no auto-advance, count-ups and timelapse render instantly.
-
-Zero-contribution accounts get the 3-scene "Chapter 1 awaits" variant.
-
-## Share loop
-
-- Paste any `/wrapped/{user}` link anywhere → unfurls the personalized OG card (`app/og/[username]/route.tsx`, edge runtime, pulls the same cached JSON) — with the tier badge + rarity.
-- Download buttons render platform-native PNGs client-side via `html-to-image` (see formats above).
-- Share text: "My 2026 in code: 1,847 contributions, 67-day streak — Main Character tier, certified The Marathoner. Get yours → {link}"
+Scene 12 picker: **layout** (Minimal / Poster / Terminal) × **format** (Story 1080×1920 · Post 1080×1080 · Portrait 1080×1350 · Card 1080×1440). Frames render off-screen at true pixel size and capture at `pixelRatio: 2` → e.g. portrait PNGs come out at 2160×2700. The OG route (`/og/[username]?year=`) renders the POSTER layout server-side at 1200×630.
 
 ## Testing the edge cases
 
 | Case | Where | Behavior |
 | --- | --- | --- |
-| Typo / no such user | `/wrapped/defininitely-not-real` | Friendly "we looked everywhere" + **did-you-mean** chips (GitHub search) — never a stack trace |
-| Brand-new account | any user with 0 contributions | "Chapter 1 awaits" 3-scene story |
-| Mega accounts | `torvalds`, `gaearon` | Count-up duration clamped at 2s; big numbers use `toLocaleString` everywhere incl. OG |
-| Rate limit (403/429) | API | "GitHub is asking us to slow down" — 503, friendly retry state |
-| Missing token | any non-demo username | Friendly setup hint + demo link |
-| Reload mid-story | — | Always restarts at scene 1 (it's a story, not a dashboard) |
-| Slow 3G | — | Skeleton loader, 300px avatar cap, `sessionStorage` client cache |
+| Typo / no such user | `/wrapped/defininitely-not-real` | Friendly "we looked everywhere" + did-you-mean chips |
+| Brand-new account | 0 contributions | "Chapter 1 awaits" 3-scene variant |
+| Mega accounts | `torvalds` | Count-up capped at 2s; `toLocaleString` everywhere |
+| Rate limit (403/429) | API | 503 + "GitHub is asking us to slow down" |
+| Invalid year | `?year=1999` | Clamped to 2008 (GitHub's floor) |
+| Battle with no-data user | `/battle/a/vs/ghost` | Friendly "battle never started" card |
+| OAuth not configured | `/auth` | "Runs perfectly on public data" degrade |
+| Private data | signed-in self only | `Cache-Control: private, no-store`; never touches shared cache |
+| Reduced motion | OS setting | Static scenes, no auto-advance, no grain/mesh/confetti |
 
-Mega-account smoke test once your token is set:
-
-```bash
-curl -s localhost:3000/api/wrapped/torvalds | jq '.totalContributions, .longestStreak, .personality.title'
-```
-
-## Push this repo (60 seconds)
+## Push & deploy
 
 ```bash
-# inside the unzipped project
-git init
-git add -A
-git commit -m "GHWrapped — your GitHub year, unwrapped"
-git branch -M main
-git remote add origin https://github.com/Demi-Celestor/gh-wrapped.git
-git push -u origin main
+git add -A && git commit -m "GHWrapped — final launch edition"
+git push
 ```
 
-`.gitignore` already excludes `node_modules`, `.next` and `.env` — it's safe to `git add -A`.
+Then on Vercel: import repo (zero config), add env vars (`GITHUB_TOKEN`, `NEXT_PUBLIC_SITE_URL`, the two `UPSTASH_*` keys, and optionally the two `GITHUB_OAUTH_*` keys). See `QA-CHECKLIST.md` for the pre-push test script.
 
-## Deploy (Vercel)
+## Honest limitations
 
-1. Import the repo on Vercel (zero config — the stack is native there).
-2. Add env vars: `GITHUB_TOKEN`, `NEXT_PUBLIC_SITE_URL`, and the two `UPSTASH_*` keys (create a free Redis at upstash.com — copy the REST URL + token).
-3. Verify: unfurl a link in Discord/WhatsApp, run Lighthouse mobile (target ≥ 90 — the app is text/SVG only besides one 300px avatar, so you should land well above).
-4. Ship it: soft-launch to a few group chats, then the big push.
-
-## Honest limitations (they're in the footer, not just this README)
-
-- Private contributions aren't counted without sign-in — "Private contributions not included. Sign-in coming soon."
-- The calendar counts activity events, not lines of code — yes, that one commit was 4,000 lines. We don't judge.
+- Private contributions need sign-in (OAuth unlock); anonymous is public-data only.
+- The calendar counts activity events, not lines of code.
 - Language stats cover the top 100 most-recently-pushed non-fork repos.
-- Bot/fork-heavy accounts can look weird. Acceptable for v1.
+- Battle mode uses public data for both fighters.
 
-## V2 backlog (do NOT build before launch)
+## V2 ideas
 
-OAuth sign-in (private contributions) · battle mode (two usernames side-by-side) · video export via MediaRecorder · team/org wrappeds · sound design · year selector (the API already accepts `?year=YYYY`).
+Video export via MediaRecorder · team/org wrappeds · year-over-year recap · sound volume mixer.

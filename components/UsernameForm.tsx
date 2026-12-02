@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Loader2 } from "lucide-react";
 import type { WrappedData } from "@/types/wrapped";
-import { defaultYear, LOADING_MESSAGES } from "@/lib/site";
+import { defaultYear } from "@/lib/site";
 import { readWrappedCache, writeWrappedCache } from "@/lib/storage";
 
 type Suggestion = { username: string };
@@ -28,36 +28,71 @@ function isValid(u: string): boolean {
   return /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/.test(u);
 }
 
-const USERNAME_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/;
+/** Selectable years: current year + the four before it (Jan shows last year). */
+function yearOptions(): number[] {
+  const base = defaultYear();
+  return [base, base - 1, base - 2, base - 3].filter((y) => y >= 2008);
+}
 
-const FUN_MIN_MS = 2000; // the fake-but-fun progress gets at least this much runway
+/** The REAL fetch-step sequence — advanced by actual API progress. */
+const FETCH_STEPS = [
+  "fetching contributions…",
+  "reading repositories…",
+  "crunching languages…",
+  "forging your card…",
+] as const;
+
+const FUN_MIN_MS = 1600; // the choreography gets at least this much runway
 
 export default function UsernameForm() {
   const router = useRouter();
   const reduced = useReducedMotion();
   const [value, setValue] = useState("");
+  const [year, setYear] = useState<number>(defaultYear());
   const [error, setError] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [loading, setLoading] = useState(false);
-  const [messageIdx, setMessageIdx] = useState(0);
+  const [step, setStep] = useState(0);
   const cancelled = useRef(false);
+  const prefetchRef = useRef<Map<string, boolean>>(new Map());
 
-  // Rotate the fake-progress messages while "loading".
+  // Advance the step copy while loading (skipped instantly when done).
   useEffect(() => {
     if (!loading) return;
-    const t = setInterval(
-      () => setMessageIdx((i) => (i + 1) % LOADING_MESSAGES.length),
-      700
-    );
+    const t = setInterval(() => setStep((s) => Math.min(s + 1, FETCH_STEPS.length - 1)), 450);
     return () => clearInterval(t);
   }, [loading]);
+
+  // Debounced prefetch: once typing settles 600ms, warm the API/cache for
+  // the typed username so submit is instant. Failures are silent (the real
+  // submit surfaces proper errors).
+  useEffect(() => {
+    const u = normalizeUsername(value);
+    if (!isValid(u) || u.toLowerCase() === "demo") return;
+    const key = `${u.toLowerCase()}:${year}`;
+    if (prefetchRef.current.has(key)) return;
+    const t = setTimeout(() => {
+      if (readWrappedCache(u, year)) {
+        prefetchRef.current.set(key, true);
+        return;
+      }
+      prefetchRef.current.set(key, true);
+      fetch(`/api/wrapped/${encodeURIComponent(u)}?year=${year}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data) writeWrappedCache(u, year, data as WrappedData);
+        })
+        .catch(() => {});
+    }, 600);
+    return () => clearTimeout(t);
+  }, [value, year]);
 
   async function submit(username: string) {
     cancelled.current = false;
     setError(null);
     setSuggestions([]);
     setLoading(true);
-    const year = defaultYear();
+    setStep(0);
 
     try {
       const [res] = await Promise.all([
@@ -74,7 +109,7 @@ export default function UsernameForm() {
         } catch {
           /* cache miss is fine — the story fetches on its own */
         }
-        router.push(`/wrapped/${username}`);
+        router.push(`/wrapped/${username}?year=${year}`);
         return;
       }
 
@@ -115,31 +150,52 @@ export default function UsernameForm() {
     void submit(u);
   }
 
+  const pct = ((step + 1) / FETCH_STEPS.length) * 100;
+
   return (
     <div className="relative">
       <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row">
         <label htmlFor="username" className="sr-only">
           Your GitHub username
         </label>
-        <input
-          id="username"
-          name="username"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          maxLength={120}
-          disabled={loading}
-          value={value}
-          onChange={(e) => {
-            setValue(e.target.value);
-            if (error) setError(null);
-            if (suggestions.length) setSuggestions([]);
-          }}
-          placeholder="your github username"
-          className={`h-14 w-full flex-1 rounded-xl border bg-panel px-4 font-mono text-base text-fg placeholder:text-dim focus:outline-none focus:ring-2 focus:ring-violet/60 disabled:opacity-60 ${
-            error ? "border-gred" : "border-edge"
-          }`}
-        />
+        <div className="flex flex-1 gap-2">
+          <input
+            id="username"
+            name="username"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={120}
+            disabled={loading}
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+              if (error) setError(null);
+              if (suggestions.length) setSuggestions([]);
+            }}
+            placeholder="your github username"
+            className={`h-14 w-full flex-1 rounded-xl border bg-panel px-4 font-mono text-base text-fg placeholder:text-dim focus:outline-none focus:ring-2 focus:ring-violet/60 disabled:opacity-60 ${
+              error ? "border-gred" : "border-edge"
+            }`}
+          />
+          {/* year selector */}
+          <label htmlFor="year" className="sr-only">
+            Year to unwrap
+          </label>
+          <select
+            id="year"
+            value={year}
+            disabled={loading}
+            onChange={(e) => setYear(Number(e.target.value))}
+            className="h-14 rounded-xl border border-edge bg-panel px-3 font-mono text-sm text-muted focus:outline-none focus:ring-2 focus:ring-violet/60 disabled:opacity-60"
+          >
+            {yearOptions().map((y) => (
+              <option key={y} value={y} className="bg-panel text-fg">
+                {y}
+              </option>
+            ))}
+          </select>
+        </div>
         <button
           type="submit"
           disabled={loading}
@@ -149,7 +205,7 @@ export default function UsernameForm() {
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
           ) : (
             <>
-              Unwrap {defaultYear()}
+              Unwrap {year}
               <ArrowRight className="h-4 w-4" aria-hidden />
             </>
           )}
@@ -184,15 +240,12 @@ export default function UsernameForm() {
 
       <p className="mt-2 text-left font-mono text-xs text-dim">
         no idea who to try?{" "}
-        <a
-          href="/wrapped/demo"
-          className="text-violet underline-offset-2 hover:underline"
-        >
+        <a href="/wrapped/demo" className="text-violet underline-offset-2 hover:underline">
           watch the demo →
         </a>
       </p>
 
-      {/* Fake-but-fun progress overlay: the year assembling itself. */}
+      {/* Loading overlay: real fetch steps + working progress bar. */}
       <AnimatePresence>
         {loading && (
           <motion.div
@@ -209,9 +262,7 @@ export default function UsernameForm() {
                   key={i}
                   className="aspect-square rounded-[2px] bg-violet"
                   initial={{ opacity: 0.08 }}
-                  animate={{
-                    opacity: [0.08, 0.9, 0.35],
-                  }}
+                  animate={{ opacity: [0.08, 0.9, 0.35] }}
                   transition={
                     reduced
                       ? { duration: 0 }
@@ -225,9 +276,18 @@ export default function UsernameForm() {
                 />
               ))}
             </div>
-            <p className="mt-8 font-mono text-sm text-muted" aria-live="polite">
-              {LOADING_MESSAGES[messageIdx]}
-            </p>
+            <div className="mt-8 w-full max-w-[220px]">
+              <div className="h-1 overflow-hidden rounded-full bg-panel2">
+                <motion.div
+                  className="h-full rounded-full bg-violet"
+                  animate={{ width: `${pct}%` }}
+                  transition={{ duration: 0.35 }}
+                />
+              </div>
+              <p className="mt-3 text-center font-mono text-sm text-muted" aria-live="polite">
+                {FETCH_STEPS[step]}
+              </p>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

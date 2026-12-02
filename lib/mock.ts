@@ -154,6 +154,7 @@ export function mockRawUser(year: number): RawUser {
     repositories: {
       nodes: [
         {
+          stargazerCount: 2140,
           languages: {
             edges: [
               { size: 8_330_000, node: { name: "TypeScript", color: "#3178c6" } },
@@ -161,21 +162,25 @@ export function mockRawUser(year: number): RawUser {
           },
         },
         {
+          stargazerCount: 763,
           languages: {
             edges: [{ size: 2_980_000, node: { name: "Python", color: "#3572A5" } }],
           },
         },
         {
+          stargazerCount: 408,
           languages: {
             edges: [{ size: 1_230_000, node: { name: "Go", color: "#00ADD8" } }],
           },
         },
         {
+          stargazerCount: 96,
           languages: {
             edges: [{ size: 680_000, node: { name: "Shell", color: "#89e051" } }],
           },
         },
         {
+          stargazerCount: 57,
           languages: {
             edges: [{ size: 410_000, node: { name: "Rust", color: "#dea584" } }],
           },

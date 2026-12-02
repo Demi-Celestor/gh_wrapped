@@ -24,6 +24,22 @@ function parseYear(param: string | null): number {
   );
 }
 
+/**
+ * Extract the login from a GitHub OAuth user token (gho_…) JWT-style
+ * middle segment. Falls back to "" when the token isn't a user token —
+ * the cookie only ever holds OAuth user tokens, so this is a safe check.
+ */
+function parseLoginFromToken(token: string): string {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return "";
+    const json = JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
+    return (json?.login ?? "").toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ username: string }> }
@@ -44,15 +60,27 @@ export async function GET(
   // The OG route fetches through here too; unfurls shouldn't count as views.
   const isOgFetch = req.nextUrl.searchParams.get("src") === "og";
 
+  // OAuth unlock: if the visitor has a short-lived token cookie AND they're
+  // requesting their OWN wrapped, use their token so the calendar includes
+  // private contributions. Anonymous users ride the server token as before.
+  const userToken = req.cookies.get("ghw_gh_token")?.value;
+  const isSelf = userToken && username.toLowerCase() === parseLoginFromToken(userToken);
+
   try {
-    const data = await getWrapped(username, year);
+    const data = await getWrapped(username, year, {
+      userToken: isSelf ? userToken : undefined,
+    });
+    if (isSelf) data.includesPrivate = true;
     if (!isOgFetch && !isDemo(username)) {
       await incrCounter(`views:${username.toLowerCase()}`); // per-user view counter
     }
     return NextResponse.json(data, {
-      headers: {
-        "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
-      },
+      headers: isSelf
+        ? { "Cache-Control": "private, no-store" } // private data never hits shared cache
+        : {
+            "Cache-Control":
+              "public, s-maxage=86400, stale-while-revalidate=604800",
+          },
     });
   } catch (err) {
     if (err instanceof GithubError) {

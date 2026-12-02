@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
+import { sound } from "@/lib/sound";
 
 /**
- * rAF count-up with easeOutExpo. Duration scales with magnitude
- * (600ms for small numbers, 2s for 10k+) and mega-accounts never
- * drag
+ * rAF count-up with easeOutExpo + per-frame tick sound. Duration scales
+ * with magnitude (600ms for small numbers, 2s for 10k+) and mega-accounts
+ * never drag.
  */
 function autoDuration(value: number): number {
   if (value <= 100) return 600;
@@ -25,6 +26,8 @@ interface CountUpProps {
   className?: string;
   prefix?: string;
   suffix?: string;
+  /** Play the procedural tick per frame (default true; muted users hear nothing). */
+  ticks?: boolean;
   onComplete?: () => void;
 }
 
@@ -34,6 +37,7 @@ export default function CountUp({
   className,
   prefix = "",
   suffix = "",
+  ticks = true,
   onComplete,
 }: CountUpProps) {
   const reduced = useReducedMotion();
@@ -59,6 +63,7 @@ export default function CountUp({
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / dur);
       setDisplay(Math.round(easeOutExpo(p) * value));
+      if (ticks) sound.tick();
       if (p < 1) {
         raf = requestAnimationFrame(tick);
       } else {

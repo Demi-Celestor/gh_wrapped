@@ -33,6 +33,122 @@ body {
   scrollbar-width: none;
 }
 
+/* ══ Cinematic layer ════════════════════════════════════════════ */
+
+/* Slow animated mesh gradient — two blurred hue blobs drifting on
+ * different orbits. Tinted per scene via --mesh-a / --mesh-b custom
+ * properties; degrades to a static radial glow when reduced motion. */
+.ghw-mesh {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 34% at 22% 28%, var(--mesh-a, #a371f7) 0%, transparent 68%),
+    radial-gradient(46% 38% at 80% 72%, var(--mesh-b, #1f6feb) 0%, transparent 70%),
+    radial-gradient(38% 30% at 68% 18%, var(--mesh-a, #a371f7) 0%, transparent 72%);
+  filter: blur(28px) saturate(1.2);
+  opacity: 0.3;
+  animation: ghw-mesh-drift 18s ease-in-out infinite alternate;
+}
+
+@keyframes ghw-mesh-drift {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1.02) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(2%, 2%, 0) scale(1.08) rotate(2deg);
+  }
+  100% {
+    transform: translate3d(-1%, 1%, 0) scale(1.03) rotate(-1.5deg);
+  }
+}
+
+/* Film grain — pure CSS noise via layered gradients, GPU-cheap. */
+.ghw-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.6) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.6) 0 1px, transparent 1px 4px);
+  animation: ghw-grain-shift 0.9s steps(4) infinite;
+}
+
+@keyframes ghw-grain-shift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(-2px, 1px, 0);
+  }
+  50% {
+    transform: translate3d(1px, -2px, 0);
+  }
+  75% {
+    transform: translate3d(-1px, -1px, 0);
+  }
+  100% {
+    transform: translate3d(2px, 1px, 0);
+  }
+}
+
+/* Soft glow behind key numbers */
+.ghw-num-glow {
+  text-shadow:
+    0 0 22px var(--glow, #a371f7),
+    0 0 60px color-mix(in srgb, var(--glow, #a371f7) 45%, transparent);
+}
+
+/* ── Tap ripple ── */
+.ghw-ripple-host {
+  position: relative;
+  overflow: hidden;
+}
+.ghw-ripple {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.35) 0%, transparent 70%);
+  transform: scale(0);
+  animation: ghw-ripple 0.5s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes ghw-ripple {
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+/* ── Confetti (JS-spawned spans) ── */
+.ghw-confetti-piece {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  animation: ghw-confetti-fall linear forwards;
+}
+@keyframes ghw-confetti-fall {
+  0% {
+    transform: translateY(-4%) rotate(0deg);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105vh) rotate(680deg);
+    opacity: 0;
+  }
+}
+
+/* ── Segmented progress bar shimmer ── */
+.ghw-progress-fill {
+  transform-origin: left;
+}
+
 /* ── TierCard effects ────────────────────────────────────────── */
 
 /* Rainbow holo sweep across the card face */
@@ -70,6 +186,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ghw-mesh,
+  .ghw-grain,
+  .ghw-ripple,
+  .ghw-confetti-piece,
   [data-ghw-animated] {
     animation: none !important;
   }

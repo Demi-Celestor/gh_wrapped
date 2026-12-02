@@ -3,7 +3,6 @@ import type { NextRequest } from "next/server";
 import type { WrappedData } from "@/types/wrapped";
 import { SITE, defaultYear } from "@/lib/site";
 import { tierFor } from "@/lib/tiers";
-import { formatDayShort } from "@/lib/format";
 
 export const runtime = "edge";
 
@@ -40,7 +39,10 @@ export async function GET(
   { params }: { params: Promise<{ username: string }> }
 ) {
   const { username } = await params;
-  const year = defaultYear();
+  const yearParam = Number(req.nextUrl.searchParams.get("year"));
+  const year = Number.isFinite(yearParam) && yearParam >= 2008 && yearParam <= new Date().getUTCFullYear() + 1
+    ? yearParam
+    : defaultYear();
   const origin = process.env.NEXT_PUBLIC_SITE_URL || req.nextUrl.origin;
 
   let data: WrappedData | null = null;
@@ -158,29 +160,32 @@ function userCard(d: WrappedData, avatarDataUrl: string | null): React.ReactElem
             display: "flex",
           }}
         >
-          contributions this year
+          contributions · {d.year}
         </div>
       </div>
 
-      {/* pills: language, streak, peak, #1 repo, personality */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
+      {/* POSTER stats grid: streak, active, top lang, peak, followers, stars */}
+      <div style={{ display: "flex", gap: 16 }}>
+        <PosterStat value={`${d.longestStreak}d`} label="streak" accent={tier.glow} />
+        <PosterStat value={`${d.activeDays}`} label="active days" accent={tier.glow} />
         {topLang && (
-          <Pill color={topLang.color}>
-            <Dot color={topLang.color} /> {topLang.name} {topLang.pct}%
-          </Pill>
+          <PosterStat value={`${topLang.pct}%`} label={topLang.name} accent={topLang.color} />
         )}
-        <Pill>{d.longestStreak}-day streak</Pill>
-        <Pill>
-          peak {d.peakDay.count} · {formatDayShort(d.peakDay.date)}
+        <PosterStat value={`${d.peakDay.count}`} label="peak day" accent={tier.glow} />
+        <PosterStat value={`${d.followers}`} label="followers" accent={tier.glow} />
+        <PosterStat value={`${d.totalStars}`} label="stars" accent="#e3b341" />
+      </div>
+
+      {/* personality + #1 repo pills */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
+        <Pill color={accent} bold>
+          {d.personality.title}
         </Pill>
         {topRepo && (
           <Pill>
             {topRepo.owner}/{topRepo.name}
           </Pill>
         )}
-        <Pill color={accent} bold>
-          {d.personality.title}
-        </Pill>
       </div>
 
       {/* branding footer */}
@@ -199,7 +204,7 @@ function userCard(d: WrappedData, avatarDataUrl: string | null): React.ReactElem
           </span>
           <span style={{ fontSize: 30, fontWeight: 700, display: "flex" }}>Wrapped</span>
           <span style={{ fontSize: 24, color: "#8b949e", display: "flex" }}>
-            MADE BY {SITE.githubHandle}
+            by {SITE.author}
           </span>
         </div>
         <div style={{ fontSize: 26, color: "#8b949e", display: "flex" }}>
@@ -310,16 +315,45 @@ function Pill({
   );
 }
 
-function Dot({ color }: { color: string }) {
+
+/** POSTER-layout stat cell (mirrors ShareFrame PosterLayout's grid). */
+function PosterStat({
+  value,
+  label,
+  accent,
+}: {
+  value: string;
+  label: string;
+  accent: string;
+}): React.ReactElement {
   return (
     <div
       style={{
-        width: 16,
-        height: 16,
-        borderRadius: 999,
-        backgroundColor: color,
+        flex: 1,
         display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 4,
+        border: "2px solid #30363d",
+        borderRadius: 14,
+        padding: "14px 8px",
+        backgroundColor: "#161b2288",
       }}
-    />
+    >
+      <div style={{ fontSize: 34, fontWeight: 800, color: accent, display: "flex" }}>
+        {value}
+      </div>
+      <div
+        style={{
+          fontSize: 18,
+          color: "#8b949e",
+          textTransform: "uppercase",
+          letterSpacing: 2,
+          display: "flex",
+        }}
+      >
+        {label}
+      </div>
+    </div>
   );
 }
