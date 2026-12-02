@@ -2,6 +2,7 @@ import { ArrowRight, Flame, Github, Swords } from "lucide-react";
 import UsernameForm from "@/components/UsernameForm";
 import LiveCounter from "@/components/LiveCounter";
 import HeatmapBackdrop from "@/components/HeatmapBackdrop";
+import { HomeEntrance, HomeSpotlightPanel, HomeTierCard } from "@/components/HomeMotion";
 import { SITE, defaultYear } from "@/lib/site";
 import { TIERS } from "@/lib/tiers";
 
@@ -25,6 +26,7 @@ export default function LandingPage() {
 
       <div className="relative mx-auto grid w-full max-w-7xl flex-1 items-center gap-10 py-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-10 xl:gap-14">
         {/* Hero and all entry points. */}
+        <HomeEntrance className="w-full" delay={0.08}>
         <section className="mx-auto flex w-full max-w-2xl flex-col items-center text-center lg:mx-0 lg:items-start lg:text-left">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-edge bg-panel px-3 py-1 font-mono text-xs text-muted">
             <Github className="h-3.5 w-3.5" aria-hidden />
@@ -102,8 +104,10 @@ export default function LandingPage() {
             public GitHub data · your year in code
           </p>
         </section>
+        </HomeEntrance>
 
         {/* Rank showcase: the same design as the live GitHub version, expanded for v2. */}
+        <HomeEntrance className="relative mx-auto w-full max-w-2xl lg:max-w-none" delay={0.24}>
         <section className="relative mx-auto w-full max-w-2xl lg:max-w-none">
           <div
             aria-hidden
@@ -114,7 +118,7 @@ export default function LandingPage() {
             }}
           />
 
-          <div className="relative overflow-hidden rounded-[28px] border border-edge bg-panel/55 p-5 shadow-2xl shadow-black/20 backdrop-blur-sm sm:p-7 lg:p-6 xl:p-8">
+          <HomeSpotlightPanel className="relative overflow-hidden rounded-[28px] border border-edge bg-panel/55 p-5 shadow-2xl shadow-black/20 backdrop-blur-sm sm:p-7 lg:p-6 xl:p-8">
             <div
               aria-hidden
               className="pointer-events-none absolute inset-0 opacity-40"
@@ -141,14 +145,14 @@ export default function LandingPage() {
 
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {TIERS.map((t, i) => (
-                  <a
+                  <HomeTierCard
                     key={t.id}
                     href="/wrapped/demo"
-                    className="group relative flex min-h-[138px] min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-edge bg-ink/65 p-4 text-left transition duration-300 hover:-translate-y-1 hover:border-white/25 hover:bg-panel sm:min-h-[158px]"
-                    style={{
-                      boxShadow: `inset 0 -22px 36px -28px ${t.accent}88`,
-                    }}
-                    aria-label={`${t.name} tier — ${t.min.toLocaleString("en-US")}+ contributions, ${t.rarity}`}
+                    index={i}
+                    accent={t.accent}
+                    className="group relative flex min-h-[138px] min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-edge bg-ink/65 p-4 text-left transition-colors duration-300 hover:bg-panel sm:min-h-[158px]"
+                    style={{ boxShadow: `inset 0 -22px 36px -28px ${t.accent}88` }}
+                    ariaLabel={`${t.name} tier — ${t.min.toLocaleString("en-US")}+ contributions, ${t.rarity}`}
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="font-mono text-[10px] tracking-[0.18em] text-dim">
@@ -184,7 +188,7 @@ export default function LandingPage() {
                         background: `linear-gradient(90deg, transparent, ${t.accent}, transparent)`,
                       }}
                     />
-                  </a>
+                  </HomeTierCard>
                 ))}
               </div>
 
@@ -200,12 +204,13 @@ export default function LandingPage() {
                 </a>
               </div>
             </div>
-          </div>
+          </HomeSpotlightPanel>
 
           <p className="mt-4 text-center font-mono text-[10px] text-dim lg:text-left">
             public data via GitHub&apos;s API · private contributions not included
           </p>
         </section>
+        </HomeEntrance>
       </div>
 
       <footer className="relative mx-auto mt-8 flex w-full max-w-7xl flex-col items-center justify-center gap-2 text-center font-mono text-[11px] text-dim sm:flex-row sm:flex-wrap sm:gap-1.5">
