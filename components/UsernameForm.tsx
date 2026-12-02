@@ -158,7 +158,7 @@ export default function UsernameForm() {
         <label htmlFor="username" className="sr-only">
           Your GitHub username
         </label>
-        <div className="flex flex-1 gap-2">
+        <div className="group/username relative flex flex-1 gap-2 rounded-xl transition-shadow duration-300 focus-within:shadow-[0_0_0_3px_rgba(163,113,247,0.12)]">
           <input
             id="username"
             name="username"
@@ -174,7 +174,7 @@ export default function UsernameForm() {
               if (suggestions.length) setSuggestions([]);
             }}
             placeholder="your github username"
-            className={`h-14 w-full flex-1 rounded-xl border bg-panel px-4 font-mono text-base text-fg placeholder:text-dim focus:outline-none focus:ring-2 focus:ring-violet/60 disabled:opacity-60 ${
+            className={`h-14 w-full flex-1 rounded-xl border bg-panel px-4 font-mono text-base text-fg placeholder:text-dim transition-[border-color,box-shadow] duration-200 hover:border-muted/70 focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/60 disabled:opacity-60 ${
               error ? "border-gred" : "border-edge"
             }`}
           />
@@ -187,7 +187,7 @@ export default function UsernameForm() {
             value={year}
             disabled={loading}
             onChange={(e) => setYear(Number(e.target.value))}
-            className="h-14 rounded-xl border border-edge bg-panel px-3 font-mono text-sm text-muted focus:outline-none focus:ring-2 focus:ring-violet/60 disabled:opacity-60"
+            className="h-14 rounded-xl border border-edge bg-panel px-3 font-mono text-sm text-muted transition-colors duration-200 hover:border-violet/60 focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/60 disabled:opacity-60"
           >
             {yearOptions().map((y) => (
               <option key={y} value={y} className="bg-panel text-fg">
@@ -196,20 +196,44 @@ export default function UsernameForm() {
             ))}
           </select>
         </div>
-        <button
-          type="submit"
-          disabled={loading}
-          className="inline-flex h-14 items-center justify-center gap-2 rounded-xl bg-violet px-6 font-display text-base font-semibold text-ink transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
-        >
-          {loading ? (
-            <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-          ) : (
-            <>
-              Unwrap {year}
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </>
-          )}
-        </button>
+        <div className="group/unwrap relative isolate sm:shrink-0">
+          <motion.span
+            aria-hidden
+            className="pointer-events-none absolute -inset-1 -z-10 rounded-2xl bg-violet/55 blur-xl"
+            animate={!loading && !reduced ? { opacity: [0.38, 0.68, 0.38], scale: [0.96, 1.04, 0.96] } : { opacity: 0.18, scale: 0.96 }}
+            transition={{ duration: 3.6, repeat: loading || reduced ? 0 : Infinity, ease: "easeInOut" }}
+          />
+          <motion.button
+            type="submit"
+            disabled={loading}
+            whileHover={!reduced && !loading ? { y: -2, scale: 1.015, boxShadow: "0 14px 42px rgba(163,113,247,0.34)" } : undefined}
+            whileTap={!reduced && !loading ? { scale: 0.985 } : undefined}
+            className="ghw-ripple-host relative inline-flex h-14 w-full items-center justify-center gap-2 overflow-hidden rounded-xl border border-white/20 bg-gradient-to-r from-[#b99aff] via-violet to-[#8d63ef] px-7 font-display text-base font-bold text-[#100b1c] shadow-[0_8px_28px_rgba(163,113,247,0.22),inset_0_1px_0_rgba(255,255,255,0.45)] transition-[filter,box-shadow] duration-300 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet focus-visible:ring-offset-2 focus-visible:ring-offset-ink disabled:cursor-wait disabled:opacity-75 sm:w-auto"
+          >
+            <motion.span
+              aria-hidden
+              className="pointer-events-none absolute inset-y-[-60%] left-[-55%] w-1/3 rotate-[22deg] bg-gradient-to-r from-transparent via-white/45 to-transparent"
+              animate={!loading && !reduced ? { x: ["0%", "470%"], opacity: [0, 0.8, 0] } : { opacity: 0 }}
+              transition={{ duration: 1.25, delay: 0.35, repeat: loading || reduced ? 0 : Infinity, repeatDelay: 3.8, ease: "easeInOut" }}
+            />
+            <span className="relative z-10 inline-flex items-center gap-2">
+              {loading ? (
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+              ) : (
+                <>
+                  Unwrap {year}
+                  <motion.span
+                    aria-hidden
+                    animate={!reduced ? { x: [0, 3, 0] } : undefined}
+                    transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 2.4, ease: "easeInOut" }}
+                  >
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </motion.span>
+                </>
+              )}
+            </span>
+          </motion.button>
+        </div>
       </form>
 
       <div aria-live="polite" className="min-h-[3.5rem]">
